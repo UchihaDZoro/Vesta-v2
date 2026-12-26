@@ -1,20 +1,29 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# VESTA website
 
-# Run and deploy your AI Studio app
+Marketing site for VESTA, AI smart glasses for women's safety, by Vesta Technologies Private Limited.
 
-This contains everything you need to run your app locally.
+## Stack
 
-View your app in AI Studio: https://ai.studio/apps/b88545c8-a18d-405a-a23a-c58fcc8fcabc
+React 19, Vite 6, Tailwind CSS 4, Motion. Fonts are self-hosted (Instrument Serif, Manrope).
+All copy lives in `src/data/content.ts`.
 
-## Run Locally
+## Develop
 
-**Prerequisites:**  Node.js
+```bash
+npm install
+npm run dev        # http://localhost:3000 (Express + Vite, includes a dev /api/contact)
+npm run lint       # type check
+```
 
+## Deploy (Hostinger)
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```bash
+npm run build
+```
+
+Upload the contents of `dist/` to `public_html`. `dist/.htaccess` routes `/api/contact` to
+`api-contact.php`, which sends form messages with PHP `mail()`. Recipients are set at the top of that file.
+
+## Images
+
+`scripts/build_media.py` rebuilds the optimised images in `public/media` from the main VESTA project folder.
