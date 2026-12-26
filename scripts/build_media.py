@@ -5,7 +5,6 @@ from PIL import Image, ImageOps, ImageDraw, ImageFont, ImageFilter
 
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "media")
-os.makedirs(os.path.join(OUT, "spin"), exist_ok=True)
 
 def p(*a): return os.path.join(SRC, *a)
 def save(im, name, w=None, q=80):
@@ -24,25 +23,9 @@ for s, n in ((32, "favicon-32.png"), (180, "apple-touch-icon.png"), (512, "icon-
 
 # renders
 R = p("CAD", "renders")
-save(Image.open(os.path.join(R, "hero.png")), "hero.webp", 1920, 82)
-save(Image.open(os.path.join(R, "hero-dark.png")), "hero-dark.webp", 1920, 80)
-save(Image.open(os.path.join(R, "explode-f180.png")), "exploded.webp", 1920, 82)
 
-# 360 spin: every 2nd frame, two sizes
-frames = sorted(os.listdir(os.path.join(R, "turntable_frames")))[::2]
-tot = 0
-for i, f in enumerate(frames):
-    im = Image.open(os.path.join(R, "turntable_frames", f)).convert("RGB")
-    for w, sub in ((1440, "lg"), (800, "sm")):
-        os.makedirs(os.path.join(OUT, "spin", sub), exist_ok=True)
-        r = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
-        fp = os.path.join(OUT, "spin", sub, f"{i:03d}.webp")
-        r.save(fp, "WEBP", quality=72 if sub == "lg" else 68, method=6)
-        tot += os.path.getsize(fp)
-print("spin frames", len(frames), tot // 1024, "KB total")
 
 # hotspot positions (normalised) for the exploded view
-d = json.load(open(os.path.join(R, "explode-f180.json")))
 keys = ["temple_L/main_pcb", "temple_R/power_pcb", "front/camera", "temple_L/sos_button",
         "temple_R/battery", "temple_L/speaker", "temple_L/lra", "front/fpc_link", "temple_R/btn_power", "front/lens_L"]
 json.dump({k: [round(d[k][0] / 1920, 4), round(d[k][1] / 1080, 4)] for k in keys},

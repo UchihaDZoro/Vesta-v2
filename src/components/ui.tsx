@@ -82,7 +82,7 @@ export function SplitHeading({
         const word = t.replace(/\*/g, "");
         return (
           <span key={i} aria-hidden className="inline-block overflow-hidden pb-[0.12em] -mb-[0.12em] align-bottom">
-            <motion.span variants={wordChild} className={`inline-block ${gold ? "italic gold-text pr-[0.06em]" : ""}`}>
+            <motion.span variants={wordChild} className={`inline-block ${gold ? "accent gold-text pr-[0.08em]" : ""}`}>
               {word}
             </motion.span>
             {i < tokens.length - 1 && tokens[i + 1] !== "/" ? "\u00a0" : ""}

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
 import { SPECS } from "../data/content";
 import { Counter, EASE, Eyebrow, Reveal, SplitHeading } from "./ui";
+import { Dust, Sheet } from "./fx";
 
 const BOARDS = [
   { id: "main", label: "Main board", size: "80 × 11 mm", note: "Processor, sensors, microphones, camera link and SOS button. Sits in the left temple.", top: "/media/pcb-main-top.webp", bottom: "/media/pcb-main-bottom.webp", iso: "/media/pcb-main-iso.webp" },
@@ -25,7 +26,7 @@ function BoardViewer() {
   const y = useTransform(scrollYProgress, [0, 1], [40, -40]);
 
   return (
-    <div ref={ref} className="card-dark relative overflow-hidden p-5 md:p-8">
+    <div ref={ref} className="glass-dark ring-gold relative overflow-hidden rounded-[28px] p-5 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="Board" className="flex rounded-full bg-white/5 p-1 ring-1 ring-white/10">
           {BOARDS.map((x) => (
@@ -54,13 +55,22 @@ function BoardViewer() {
             alt={`${board.label}, ${side} side`}
             loading="lazy"
             style={{ rotate: rot, y }}
-            initial={{ opacity: 0, scale: 0.96, filter: "blur(8px)" }}
-            animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-            exit={{ opacity: 0, scale: 1.02, filter: "blur(8px)" }}
-            transition={{ duration: 0.6, ease: EASE }}
+            initial={{ clipPath: "inset(0% 100% 0% 0%)", filter: "brightness(2.2) saturate(0)" }}
+            animate={{ clipPath: "inset(0% 0% 0% 0%)", filter: "brightness(1) saturate(1)" }}
+            exit={{ clipPath: "inset(0% 0% 0% 100%)", filter: "brightness(1.8) saturate(0)" }}
+            transition={{ duration: 1.1, ease: [0.65, 0, 0.35, 1] }}
             className={`relative ${b === "main" ? "w-full" : "w-[68%]"} drop-shadow-[0_30px_40px_rgba(0,0,0,0.55)]`}
           />
         </AnimatePresence>
+        {/* laser scan line that sweeps across as each board is revealed */}
+        <motion.span
+          key={`scan-${b}-${side}`}
+          aria-hidden
+          className="pointer-events-none absolute inset-y-6 w-[2px] bg-gold-light shadow-[0_0_18px_4px_rgba(226,199,132,0.75)]"
+          initial={{ left: "0%", opacity: 1 }}
+          animate={{ left: "100%", opacity: [1, 1, 0] }}
+          transition={{ duration: 1.1, ease: [0.65, 0, 0.35, 1] }}
+        />
       </div>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-5">
         <div>
@@ -75,14 +85,15 @@ function BoardViewer() {
 
 export default function Engineering() {
   return (
-    <section id="engineering" className="grain relative isolate overflow-hidden bg-night py-28 text-ivory md:py-40">
+    <Sheet id="engineering" className="grain relative isolate bg-night py-28 text-ivory md:py-40">
+      <Dust className="absolute inset-0 -z-10 h-full w-full" count={50} />
       <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(45%_45%_at_15%_20%,rgba(31,107,104,0.4),transparent_70%),radial-gradient(40%_40%_at_90%_80%,rgba(184,145,63,0.18),transparent_70%)]" />
       <div aria-hidden className="absolute inset-0 -z-10 opacity-[0.07] [background-image:linear-gradient(rgba(226,199,132,1)_1px,transparent_1px),linear-gradient(90deg,rgba(226,199,132,1)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(70%_60%_at_50%_40%,#000,transparent)]" />
       <div className="container-x">
         <div className="grid gap-10 lg:grid-cols-2 lg:items-end">
           <div>
             <Eyebrow light>Engineering</Eyebrow>
-            <SplitHeading text="A whole safety device, / *eleven millimetres* wide." className="display mt-6 text-[clamp(42px,5.6vw,80px)] text-ivory" />
+            <SplitHeading text="A whole safety device, / *eleven millimetres* wide." className="display mt-6 text-[clamp(40px,4.6vw,72px)] text-ivory" />
           </div>
           <Reveal delay={0.1}>
             <p className="max-w-lg text-[17px] leading-relaxed text-ivory/70 lg:ml-auto">
@@ -104,7 +115,7 @@ export default function Engineering() {
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
           <Reveal><BoardViewer /></Reveal>
           <Reveal delay={0.1}>
-            <div className="card-dark h-full p-7 md:p-9">
+            <div className="glass-dark h-full rounded-[28px] p-7 md:p-9">
               <p className="text-[13px] font-semibold uppercase tracking-[0.18em] text-gold-light/80">Inside the frame</p>
               <dl className="mt-5 divide-y divide-white/10">
                 {SPECS.map((s) => (
@@ -118,6 +129,6 @@ export default function Engineering() {
           </Reveal>
         </div>
       </div>
-    </section>
+    </Sheet>
   );
 }

@@ -3,6 +3,7 @@ import { motion, useScroll, useSpring, useTransform } from "motion/react";
 import { Check } from "lucide-react";
 import { PHASES } from "../data/content";
 import { Eyebrow, Reveal, SplitHeading } from "./ui";
+import { RevealImage } from "./fx";
 
 const TAG = {
   done: { text: "Done", cls: "bg-teal/10 text-teal ring-teal/20" },
@@ -31,12 +32,8 @@ export default function Progress() {
             </Reveal>
             <Reveal delay={0.15}>
               <div className="mt-10 grid grid-cols-5 gap-3">
-                <figure className="col-span-3 overflow-hidden rounded-3xl ring-1 ring-line">
-                  <img src="/media/bench-night.webp" alt="VESTA bench prototype with its status lights on" loading="lazy" width={1079} height={899} className="aspect-[4/3.4] h-full w-full object-cover transition-transform duration-[1.6s] hover:scale-105" />
-                </figure>
-                <figure className="col-span-2 overflow-hidden rounded-3xl ring-1 ring-line">
-                  <img src="/media/bench-closeup.webp" alt="Close-up of the prototype circuit with processor, display and location module" loading="lazy" width={1100} height={1008} className="h-full w-full object-cover transition-transform duration-[1.6s] hover:scale-105" />
-                </figure>
+                <RevealImage src="/media/bench-night.webp" alt="VESTA bench prototype with its status lights on" width={1079} height={899} shape="up" className="col-span-3 aspect-[4/3.4] rounded-3xl" />
+                <RevealImage src="/media/bench-closeup.webp" alt="Close-up of the prototype circuit with processor, display and location module" width={1100} height={1008} shape="down" delay={0.15} className="col-span-2 rounded-3xl" />
               </div>
               <p className="mt-3 text-[13px] text-mute">Our working bench prototype.</p>
             </Reveal>
@@ -65,7 +62,7 @@ export default function Progress() {
                       <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ivory opacity-70" /><span className="relative h-2.5 w-2.5 rounded-full bg-ivory" /></span>
                     ) : <span className="text-[12px] font-bold">{k + 1}</span>}
                   </span>
-                  <div className={`rounded-3xl p-6 transition-shadow ${p.status === "now" ? "card" : "hover:bg-white/60"}`}>
+                  <div className={`rounded-3xl p-6 transition-shadow ${p.status === "now" ? "glass ring-gold" : "hover:bg-white/60"}`}>
                     <div className="flex flex-wrap items-center gap-3">
                       <h3 className="text-[19px] font-semibold text-ink">{p.title}</h3>
                       <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em] ring-1 ${TAG[p.status].cls}`}>{TAG[p.status].text}</span>

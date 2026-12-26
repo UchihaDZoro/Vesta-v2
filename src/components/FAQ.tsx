@@ -18,7 +18,7 @@ export default function FAQ() {
             </p>
           </Reveal>
         </div>
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="glass divide-y divide-white/80 rounded-[32px] px-6 md:px-10">
           {ITEMS.map((f, k) => {
             const on = open === k;
             return (

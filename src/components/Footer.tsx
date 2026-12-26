@@ -1,6 +1,7 @@
 import { ArrowUp, Linkedin, Mail } from "lucide-react";
 import { COMPANY, NAV } from "../data/content";
 import { Wordmark } from "./Navbar";
+import { ParticleText } from "./fx";
 
 export default function Footer() {
   return (
@@ -29,8 +30,8 @@ export default function Footer() {
           </div>
         </div>
       </div>
-      <div aria-hidden className="pointer-events-none select-none overflow-hidden">
-        <p className="display -mb-[0.2em] text-center text-[26vw] leading-[0.8] tracking-[0.06em] text-transparent [-webkit-text-stroke:1px_rgba(226,199,132,0.22)]">VESTA</p>
+      <div className="container-x">
+        <ParticleText text="VESTA" density={5} font="600 300px 'Geist Variable', sans-serif" className="h-[22vw] max-h-[300px] w-full cursor-crosshair" />
       </div>
       <div className="border-t border-white/10">
         <div className="container-x flex flex-wrap items-center justify-between gap-4 py-6 text-[13px] text-ivory/45">

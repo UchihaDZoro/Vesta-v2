@@ -1,97 +1,77 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
-import { Camera, Mic, ScanEye, Siren, Activity, Vibrate } from "lucide-react";
-import GlassesArt, { ART_H, ART_W } from "./GlassesArt";
+import { Activity, Camera, Mic, Move3d, ScanEye, ScanLine, Siren, Vibrate } from "lucide-react";
 import { FEATURES } from "../data/content";
 import { EASE, Eyebrow, Reveal, SplitHeading } from "./ui";
+import { ClipReveal } from "./fx";
+import { useSimpleGraphics } from "../three/shared";
 
-const ICONS: Record<string, typeof Siren> = {
-  sos: Siren, camera: Camera, mics: Mic, sense: Activity, haptics: Vibrate, lens: ScanEye,
-};
+const ProductScene = lazy(() => import("../three/ProductScene"));
 
+const ICONS: Record<string, typeof Siren> = { sos: Siren, camera: Camera, mics: Mic, sense: Activity, haptics: Vibrate, lens: ScanEye };
 export default function Product() {
   const [i, setI] = useState(0);
   const [auto, setAuto] = useState(true);
+  const [xray, setXray] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const inView = useInView(stage, { margin: "-20% 0px -20% 0px" });
-  const seen = useInView(stage, { once: true, margin: "0px 0px -25% 0px" });
   const reduce = useReducedMotion();
+  const simple = useSimpleGraphics();
   const f = FEATURES[i];
   const Icon = ICONS[f.id];
 
   useEffect(() => {
     if (!auto || !inView || reduce) return;
-    const t = setTimeout(() => setI((v) => (v + 1) % FEATURES.length), 4200);
+    const t = setTimeout(() => setI((v) => (v + 1) % FEATURES.length), 4600);
     return () => clearTimeout(t);
   }, [i, auto, inView, reduce]);
 
   const pick = (n: number) => { setAuto(false); setI(n); };
 
   return (
-    <section id="product" className="relative overflow-hidden py-28 md:py-40">
-      <div className="container-x">
-        <div className="mx-auto max-w-3xl text-center">
-          <div className="flex justify-center"><Eyebrow>Meet VESTA</Eyebrow></div>
-          <SplitHeading text="Everyday glasses. / A *guardian* inside." className="display mt-6 text-[clamp(44px,6.4vw,92px)] text-ink" />
+    <section id="product" className="relative overflow-hidden bg-paper py-28 md:py-40">
+      <div aria-hidden className="absolute left-1/2 top-[55%] h-[900px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#fff8e8_0%,transparent_65%)]" />
+      <div className="container-x relative">
+        <div className="grid gap-8 lg:grid-cols-2 lg:items-end">
+          <div>
+            <Eyebrow>Meet VESTA</Eyebrow>
+            <SplitHeading text="Everyday glasses. / A *guardian* inside." className="display mt-6 text-[clamp(42px,6vw,88px)] text-ink" />
+          </div>
           <Reveal delay={0.1}>
-            <p className="mx-auto mt-7 max-w-2xl text-[17px] leading-relaxed text-ink-soft">
-              Every sensor, speaker and circuit is hidden in the brow and two slim temples. Explore what sits where.
+            <p className="max-w-md text-[17px] leading-relaxed text-ink-soft lg:ml-auto">
+              Every sensor, speaker and circuit hides in the brow and two slim temples. Drag to turn the glasses, pick a
+              feature, or switch on X-ray to see inside.
             </p>
           </Reveal>
         </div>
 
-        <Reveal className="mt-16 md:mt-20">
-          <div ref={stage} className="card relative overflow-hidden px-4 pb-8 pt-10 md:px-10 md:pb-12 md:pt-14">
-            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_70%_at_50%_40%,#fff,transparent_70%)]" />
-            <div className="relative mx-auto max-w-[980px]">
-              <div className="aspect-[800/340] w-full">{seen && <GlassesArt className="w-full" delay={0} pulse={false} />}</div>
-              {FEATURES.map((ft, n) => {
-                const on = n === i;
-                return (
-                  <button
-                    key={ft.id}
-                    onClick={() => pick(n)}
-                    aria-label={ft.title}
-                    aria-pressed={on}
-                    className="group absolute -translate-x-1/2 -translate-y-1/2 p-3"
-                    style={{ left: `${(ft.at[0] / ART_W) * 100}%`, top: `${(ft.at[1] / ART_H) * 100}%` }}
-                  >
-                    <AnimatePresence>
-                      {on && (
-                        <motion.span
-                          initial={{ opacity: 0, y: 6, scale: 0.9 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 4, scale: 0.95 }}
-                          transition={{ duration: 0.45, ease: EASE }}
-                          className={`pointer-events-none absolute left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-[12px] font-semibold text-ivory shadow-lg sm:block ${ft.at[1] > 170 ? "top-full mt-1" : "bottom-full mb-1"}`}
-                        >
-                          {ft.title}
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                    <span className="relative grid h-6 w-6 place-items-center">
-                      <span className={`absolute inset-0 rounded-full ${on ? "bg-coral/25" : "bg-teal/15"} ${reduce ? "" : "animate-ping"}`} />
-                      <span className={`relative h-3 w-3 rounded-full ring-[3px] ring-white transition-all duration-500 ${on ? "scale-125 bg-coral" : "bg-teal group-hover:bg-coral"}`} />
-                    </span>
-                  </button>
-                );
-              })}
+        <ClipReveal shape="diamond" duration={1.8} className="mt-14 md:mt-20">
+          <div ref={stage} className="glass relative overflow-hidden rounded-[36px]">
+            <div className="relative h-[360px] cursor-grab active:cursor-grabbing sm:h-[460px] md:h-[560px]">
+              <Suspense fallback={null}>
+                <ProductScene focus={f.id} xray={xray} simple={simple} label={f.title} />
+              </Suspense>
+              <div className="pointer-events-none absolute left-5 top-5 flex items-center gap-2 rounded-full bg-white/60 px-3 py-1.5 text-[12px] font-medium text-ink-soft backdrop-blur md:left-8 md:top-8">
+                <Move3d size={14} /> Drag to rotate
+              </div>
+              <button
+                onClick={() => setXray((x) => !x)}
+                aria-pressed={xray}
+                className={`absolute right-5 top-5 flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors md:right-8 md:top-8 ${xray ? "bg-ink text-gold-light" : "bg-white/70 text-ink ring-1 ring-line backdrop-blur"}`}
+              >
+                <ScanLine size={15} /> X-ray {xray ? "on" : "off"}
+              </button>
             </div>
 
-            <div className="relative mt-8 grid items-start gap-8 md:mt-10 md:grid-cols-[1fr_1.2fr] md:gap-14">
-              <div className="min-h-[170px]">
+            <div className="relative grid items-start gap-8 border-t border-white/70 bg-white/35 p-6 md:grid-cols-[1fr_1.25fr] md:gap-12 md:p-10">
+              <div className="min-h-[150px]">
                 <AnimatePresence mode="wait">
-                  <motion.div
-                    key={f.id}
-                    initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
-                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                    exit={{ opacity: 0, y: -10, filter: "blur(4px)" }}
-                    transition={{ duration: 0.55, ease: EASE }}
-                    aria-live="polite"
-                  >
+                  <motion.div key={f.id}
+                    initial={{ opacity: 0, y: 14, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -10, filter: "blur(6px)" }}
+                    transition={{ duration: 0.55, ease: EASE }} aria-live="polite">
                     <div className="flex items-center gap-3">
                       <span className="grid h-11 w-11 place-items-center rounded-2xl bg-ink text-gold-light"><Icon size={20} /></span>
-                      <span className="text-[13px] font-semibold tabular-nums text-mute">0{i + 1} / 0{FEATURES.length}</span>
+                      <span className="font-mono text-[12px] tabular-nums text-mute">0{i + 1} / 0{FEATURES.length}</span>
                     </div>
                     <h3 className="display mt-5 text-4xl text-ink md:text-5xl">{f.title}</h3>
                     <p className="mt-3 max-w-md text-[16px] leading-relaxed text-ink-soft">{f.body}</p>
@@ -104,20 +84,12 @@ export default function Product() {
                   const on = n === i;
                   return (
                     <li key={ft.id}>
-                      <button
-                        onClick={() => pick(n)}
-                        className={`relative flex w-full items-center gap-3 overflow-hidden rounded-2xl px-4 py-3.5 text-left text-[14px] font-semibold transition-colors duration-500 ${on ? "bg-ink text-ivory" : "bg-white/60 text-ink-soft ring-1 ring-line hover:text-ink"}`}
-                      >
+                      <button onClick={() => pick(n)} aria-pressed={on}
+                        className={`relative flex w-full items-center gap-3 overflow-hidden rounded-2xl px-4 py-3.5 text-left text-[14px] font-medium transition-all duration-500 ${on ? "bg-ink text-ivory shadow-[0_14px_30px_-14px_rgba(18,40,58,0.7)]" : "bg-white/60 text-ink-soft ring-1 ring-white hover:bg-white hover:text-ink"}`}>
                         <I size={17} className={on ? "text-gold-light" : "text-gold"} />
                         <span className="leading-tight">{ft.title}</span>
                         {on && auto && inView && !reduce && (
-                          <motion.span
-                            key={`bar-${i}`}
-                            className="absolute bottom-0 left-0 h-[2px] bg-gold-light"
-                            initial={{ width: "0%" }}
-                            animate={{ width: "100%" }}
-                            transition={{ duration: 4.2, ease: "linear" }}
-                          />
+                          <motion.span key={`bar-${i}`} className="absolute bottom-0 left-0 h-[2px] bg-gold-light" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 4.6, ease: "linear" }} />
                         )}
                       </button>
                     </li>
@@ -126,7 +98,7 @@ export default function Product() {
               </ul>
             </div>
           </div>
-        </Reveal>
+        </ClipReveal>
       </div>
     </section>
   );

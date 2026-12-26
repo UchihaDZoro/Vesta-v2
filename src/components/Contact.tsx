@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Check, Linkedin, Loader2, Mail } from "lucide-react";
 import { CATEGORIES, COMPANY } from "../data/content";
 import { EASE, Eyebrow, PulseLine, Reveal, SplitHeading } from "./ui";
+import { Dust, Sheet } from "./fx";
 
 type State = "idle" | "sending" | "sent" | "error";
 
@@ -52,7 +53,8 @@ export default function Contact() {
   }
 
   return (
-    <section id="contact" className="grain relative isolate overflow-hidden bg-night py-28 text-ivory md:py-40">
+    <Sheet id="contact" className="grain relative isolate bg-night py-28 text-ivory md:py-40">
+      <Dust className="absolute inset-0 -z-10 h-full w-full" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(50%_60%_at_0%_100%,rgba(31,107,104,0.45),transparent_70%),radial-gradient(40%_50%_at_100%_0%,rgba(184,145,63,0.2),transparent_70%)]" />
       <div className="container-x grid gap-16 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
         <div>
@@ -84,7 +86,7 @@ export default function Contact() {
         </div>
 
         <Reveal delay={0.1}>
-          <div className="card-dark relative overflow-hidden p-6 md:p-10">
+          <div className="glass-dark ring-gold relative overflow-hidden rounded-[32px] p-6 md:p-10">
             <AnimatePresence mode="wait">
               {state === "sent" ? (
                 <motion.div key="ok" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: EASE }} className="grid min-h-[480px] place-items-center text-center" role="status">
@@ -136,6 +138,6 @@ export default function Contact() {
           </div>
         </Reveal>
       </div>
-    </section>
+    </Sheet>
   );
 }

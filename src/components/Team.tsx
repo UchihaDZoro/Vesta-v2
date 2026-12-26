@@ -2,11 +2,12 @@ import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { Linkedin } from "lucide-react";
 import { TEAM } from "../data/content";
 import { Eyebrow, Reveal, SplitHeading } from "./ui";
+import { ClipReveal } from "./fx";
 
 function Backing() {
   return (
     <Reveal>
-      <div className="card relative overflow-hidden p-8 md:p-12">
+      <div className="glass ring-gold relative overflow-hidden rounded-[32px] p-8 md:p-12">
         <div aria-hidden className="absolute -right-24 -top-24 h-72 w-72 rounded-full border border-gold/30" />
         <div aria-hidden className="absolute -right-10 -top-10 h-44 w-44 rounded-full border border-gold/20" />
         <div className="relative grid items-center gap-8 md:grid-cols-[auto_1fr_auto]">
@@ -47,9 +48,9 @@ function Member({ m, k }: { m: (typeof TEAM)[number]; k: number }) {
           my.set((e.clientY - r.top) / r.height);
         }}
         onPointerLeave={() => { mx.set(0.5); my.set(0.5); }}
-        className="group card relative overflow-hidden p-3"
+        className="group glass relative overflow-hidden rounded-[30px] p-3"
       >
-        <div className="relative overflow-hidden rounded-[22px]">
+        <ClipReveal shape="blinds" duration={1.5} delay={k * 0.15} className="relative overflow-hidden rounded-[22px]">
           <img src={m.photo} alt={m.name} loading="lazy" width={720} height={880} className="aspect-[720/800] w-full object-cover grayscale-[35%] transition-all duration-[1.2s] group-hover:scale-[1.04] group-hover:grayscale-0" />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent" />
           <motion.div aria-hidden style={{ background: glow }} className="absolute inset-0 opacity-0 mix-blend-soft-light transition-opacity duration-500 group-hover:opacity-100" />
@@ -57,7 +58,7 @@ function Member({ m, k }: { m: (typeof TEAM)[number]; k: number }) {
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-gold-light">{m.role}</p>
             <h3 className="display mt-1 text-4xl text-ivory">{m.name}</h3>
           </div>
-        </div>
+        </ClipReveal>
         <div className="flex items-start justify-between gap-4 p-5">
           <p className="text-[15px] leading-relaxed text-ink-soft">{m.bio}</p>
           <a href={m.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full ring-1 ring-line transition-colors hover:bg-ink hover:text-gold-light">

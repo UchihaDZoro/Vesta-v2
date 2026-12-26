@@ -83,7 +83,7 @@ export default function HowItWorks() {
                   >
                     {s.n}
                   </span>
-                  <div className={`rounded-3xl p-6 transition-all duration-700 md:p-8 ${step === k ? "bg-white shadow-[0_30px_60px_-40px_rgba(18,40,58,0.35)] ring-1 ring-line" : ""}`}>
+                  <div className={`rounded-3xl p-6 transition-all duration-700 md:p-8 ${step === k ? "glass ring-gold" : ""}`}>
                     <h3 className={`display text-3xl transition-colors duration-700 md:text-4xl ${on ? "text-ink" : "text-mute"}`}>{s.title}</h3>
                     <p className="mt-3 max-w-md text-[16px] leading-relaxed text-ink-soft">{s.body}</p>
                   </div>
