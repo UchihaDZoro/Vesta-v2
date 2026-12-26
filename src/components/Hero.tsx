@@ -5,7 +5,7 @@ import { EASE, Lines } from "./ui";
 import { useIntroDone } from "./Intro";
 import { Avatars, HATCH, IconDisc } from "./elements";
 import { SCROLL_SPRING } from "./motion";
-import Dashboard, { DASH_H, DASH_W } from "./Dashboard";
+import { AreaChart, useTween } from "./viz";
 
 function useViewport() {
   const [v, setV] = useState({ w: 1440, h: 900 });
@@ -75,16 +75,16 @@ function RiskCard() {
   );
 }
 
-function JourneyCard() {
+function JourneyCard({ go }: { go: boolean }) {
+  const p = useTween(go, 2200, 1400);
   return (
     <div className="relative">
-      <div className={`${card} w-[290px]`}>
-        <p className="text-[13px] text-white/80">Journey check-ins</p>
-        <svg viewBox="0 0 260 90" className="mt-3 w-full" aria-hidden>
-          {[0, 1, 2, 3, 4].map((i) => <line key={i} x1={20 + i * 55} y1="0" x2={20 + i * 55} y2="90" stroke="#262626" strokeDasharray="2 4" />)}
-          <path d="M10 70 L60 62 L115 66 L170 40 L230 30" stroke="#f0d48f" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-          {[[10, 70], [60, 62], [115, 66], [170, 40]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="3.5" fill="#f0d48f" />)}
-        </svg>
+      <div className={`${card} w-[300px]`}>
+        <div className="flex items-center justify-between">
+          <p className="text-[13px] text-white/80">Journey progress</p>
+          <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-white/60">Tonight</span>
+        </div>
+        <div className="mt-2"><AreaChart id="hero-j" p={p} values={[0.05, 0.18, 0.3, 0.38, 0.55, 0.7, 0.82]} labels={["21:00", "21:10", "21:20", "21:30"]} unit="%" height={130} /></div>
       </div>
       <div className="absolute -bottom-6 -right-8 rounded-[16px] bg-gradient-to-b from-[#7fd3cb] to-[#2f8f88] px-4 py-3 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]">
         <p className="text-[11px] text-white/80">ETA</p>
@@ -126,8 +126,8 @@ function Scribble() {
 }
 
 /**
- * Pinned opening. A tilted window of the VESTA app sits under the headline; scrolling stands it up and opens it
- * to the full screen, the floating widgets clear away at their own depths, and the brand film fades in.
+ * Pinned opening. The film plays in a tilted window under the headline; scrolling stands it up and opens it
+ * to the full screen while the floating widgets clear away at their own depths.
  */
 export default function Hero() {
   const go = useIntroDone();
@@ -142,10 +142,10 @@ export default function Hero() {
   const p = useSpring(scrollYProgress, SCROLL_SPRING);
 
   const w0 = mobile ? w * 0.92 : Math.min(w * 0.54, 980);
-  const h0 = mobile ? w0 * 0.9 : (w0 * DASH_H) / DASH_W;
+  const h0 = mobile ? w0 * 1.05 : (w0 * 9) / 16;
   const top0 = mobile ? h * 0.66 : h * 0.61;
   const y0 = top0 + h0 / 2 - h / 2;
-  const hEnd = mobile ? Math.min(h, w * 1.25) : h;
+  const hEnd = h;
 
   const end = reduce ? 0.01 : 0.6;
   const fw = useTransform(p, [0, end], [w0, w]);
@@ -153,11 +153,9 @@ export default function Hero() {
   const fy = useTransform(p, [0, end], [y0, 0]);
   const tilt = useTransform(p, [0, end * 0.8], [reduce ? 0 : 28, 0]);
   const radius = useTransform(p, [0, end], [26, 0]);
-  const dashScale = useTransform([fw, fh] as MotionValue<number>[], ([a, b]: number[]) => Math.max(a / DASH_W, b / DASH_H));
-  const filmO = useTransform(p, [end * 0.85, end + 0.1], [0, 1]);
   const headY = useTransform(p, [0, 0.3], [0, -h * 0.25]);
   const headO = useTransform(p, [0, 0.2], [1, 0]);
-  const capO = useTransform(p, [end + 0.1, end + 0.2], [0, 1]);
+  const capO = useTransform(p, [end * 0.8, end], [0, 1]);
 
   useEffect(() => {
     const v = video.current;
@@ -198,7 +196,7 @@ export default function Hero() {
           </motion.div>
         </motion.div>
 
-        {/* app window that opens into the film */}
+        {/* film window that opens to the full screen */}
         <div className="pointer-events-none absolute inset-0 z-[15] grid place-items-center [perspective:1400px]">
           <motion.div
             className="pointer-events-auto relative overflow-hidden bg-black will-change-transform"
@@ -207,21 +205,18 @@ export default function Hero() {
             animate={go ? { opacity: 1 } : undefined}
             transition={{ duration: 1.4, ease: EASE, delay: 0.3 }}
           >
-            <motion.div className="absolute left-1/2 top-1/2" style={{ width: DASH_W, height: DASH_H, x: "-50%", y: "-50%", scale: dashScale }}>
-              <Dashboard />
-            </motion.div>
-            <motion.video
+            <video
+              key={mobile ? "p" : "l"}
               ref={video}
-              style={{ opacity: filmO }}
               className="absolute inset-0 h-full w-full object-cover"
-              src="/media/vesta-film.mp4"
-              poster="/media/vesta-film.webp"
+              src={mobile ? "/media/vesta-film-portrait.mp4" : "/media/vesta-film.mp4"}
+              poster={mobile ? "/media/vesta-film-portrait.webp" : "/media/vesta-film.webp"}
               autoPlay
               muted
               loop
               playsInline
               preload="auto"
-              aria-label="VESTA film: the glasses assemble, sense distress, read the risk and bring in trusted contacts"
+              aria-label="VESTA film: distress detection, multimodal risk assessment, safer routes and live journey sharing"
             />
             <div className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/10" aria-hidden />
             <motion.div style={{ opacity: capO }} className="absolute inset-x-0 bottom-0 flex items-end justify-between p-5 md:p-10">
@@ -237,7 +232,7 @@ export default function Hero() {
           <>
             <Float p={p} show={go} delay={0.7} depth={0.6} out={[-280, -120]} x="8%" y="36%"><VoiceCard /></Float>
             <Float p={p} show={go} delay={0.85} depth={0.9} out={[300, -140]} x="79%" y="20%"><RiskCard /></Float>
-            <Float p={p} show={go} delay={1} depth={0.4} out={[-320, 120]} x="4%" y="72%"><JourneyCard /></Float>
+            <Float p={p} show={go} delay={1} depth={0.4} out={[-320, 120]} x="4%" y="72%"><JourneyCard go={go} /></Float>
             <Float p={p} show={go} delay={1.15} depth={1} out={[320, 140]} x="83%" y="58%"><RouteCircle /></Float>
             <Float p={p} show={go} delay={1.3} depth={0.7} out={[200, 220]} x="67%" y="93%"><TogetherChip /></Float>
             <Float p={p} show={go} delay={1.4} depth={0.5} out={[-160, 60]} x="19%" y="60%"><Scribble /></Float>

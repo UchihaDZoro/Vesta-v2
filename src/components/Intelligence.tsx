@@ -5,6 +5,7 @@ import { AI_FEATURES } from "../data/content";
 import { ScrollWords } from "./ui";
 import { Avatars, IconTile, ShowCard } from "./elements";
 import { Scrub, useSmoothProgress, useWindow } from "./motion";
+import { RiskRing, RouteMap, useNumber } from "./viz";
 
 const F = Object.fromEntries(AI_FEATURES.map((f) => [f.id, f]));
 
@@ -31,47 +32,14 @@ function Bar({ p, h, i, hot }: { p: MotionValue<number>; h: number; i: number; h
   return <motion.span className="flex-1 rounded-full" style={{ height: "100%", scaleY: s, background: hot ? "linear-gradient(#ff8a6e,#e2412b)" : "#2d2d2d" }} />;
 }
 
-/** Four signals drawn as arcs into one picture, with an outer orbit and labels set along the curve. */
+/** Four signals drawn into one picture: thin gradient arcs in a tick dial, labels riding the orbit. */
 function MultimodalVisual() {
   const ref = useRef<HTMLDivElement>(null);
-  const p = useSmoothProgress(ref, ["start end", "center center"]);
-  const spin = useTransform(p, [0, 1], [-40, 0]);
-  const arcs = [
-    { c: ["#ff7a5c", "#e2412b"], off: 0.0 },
-    { c: ["#9d8cff", "#5b45e0"], off: 0.25 },
-    { c: ["#f0d48f", "#b8913f"], off: 0.5 },
-    { c: ["#7fd3cb", "#2f8f88"], off: 0.75 },
-  ];
-  const labels = ["Location", "Movement", "Physiological", "Context"];
+  const p = useNumber(useSmoothProgress(ref, ["start end", "center 45%"]));
   return (
-    <div ref={ref} className="relative mb-6 aspect-square w-full max-w-[380px]">
-      <motion.svg viewBox="0 0 300 300" className="absolute inset-0 h-full w-full" style={{ rotate: spin }} aria-hidden>
-        <defs>
-          {arcs.map((a, i) => <linearGradient key={i} id={`mm${i}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={a.c[0]} /><stop offset="1" stopColor={a.c[1]} /></linearGradient>)}
-          <path id="mm-orbit" d="M150 150 m -128 0 a 128 128 0 1 1 256 0 a 128 128 0 1 1 -256 0" />
-        </defs>
-        <circle cx="150" cy="150" r="128" fill="none" stroke="#2a2a2a" strokeWidth="1" />
-        {[0, 90, 180, 270].map((d) => <circle key={d} cx={150 + 128 * Math.cos((d * Math.PI) / 180)} cy={150 + 128 * Math.sin((d * Math.PI) / 180)} r="4" fill="#111" stroke="#666" strokeWidth="1.5" />)}
-        <text fontSize="13" fill="#8a8a8a" letterSpacing="1">
-          {labels.map((l, i) => <textPath key={l} href="#mm-orbit" startOffset={`${4 + i * 25}%`}>{l}</textPath>)}
-        </text>
-        <circle cx="150" cy="150" r="86" fill="none" stroke="#1c1c1c" strokeWidth="18" />
-        {arcs.map((a, i) => <Arc key={i} p={p} i={i} off={a.off} />)}
-        <circle cx="150" cy="150" r="62" fill="none" stroke="#1f1f1f" />
-        <circle cx="150" cy="150" r="46" fill="none" stroke="#1a1a1a" />
-      </motion.svg>
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 bg-[#1a1a1a] px-5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-        <span className="title-3">Risk picture</span>
-      </div>
+    <div ref={ref} className="mb-8 aspect-square w-full max-w-[400px] px-4" style={{ transform: `rotate(${(1 - p) * -30}deg)` }}>
+      <RiskRing p={p} id="mm" />
     </div>
-  );
-}
-function Arc({ p, i, off }: { p: MotionValue<number>; i: number; off: number }) {
-  const len = useTransform(p, [0.1 + i * 0.1, 0.55 + i * 0.1], [0, 0.22]);
-  const dash = useTransform(len, (l) => `${l} 1`);
-  return (
-    <motion.circle cx="150" cy="150" r="86" fill="none" stroke={`url(#mm${i})`} strokeWidth="18" strokeLinecap="round" pathLength={1}
-      style={{ strokeDasharray: dash, rotate: off * 360 - 90, transformOrigin: "150px 150px" }} />
   );
 }
 
@@ -102,29 +70,23 @@ function PredictiveVisual() {
   );
 }
 
-/** Area safety map: scored cells, the usual route and the safer one, drawn in with the scroll. */
+/** Area safety map: a night street map with risk tinted blocks; the usual route and the safer one draw in with the scroll. */
 function RoutesVisual() {
   const ref = useRef<HTMLDivElement>(null);
-  const p = useSmoothProgress(ref, ["start end", "center center"]);
-  const a = useWindow(p, 0.15, 0.7);
-  const b = useWindow(p, 0.35, 0.95);
-  const cells = Array.from({ length: 9 }, (_, r) => Array.from({ length: 26 }, (_, c) => (Math.sin(c * 0.55 + r * 1.1) + Math.cos(c * 0.25 - r * 0.8)) / 2));
+  const p = useNumber(useSmoothProgress(ref, ["start 85%", "center 45%"]));
   return (
-    <div ref={ref} className="relative w-full overflow-hidden px-6 pb-8 md:px-10 md:pb-10">
-      <svg viewBox="0 0 1040 360" className="w-full rounded-[22px] bg-[#161616]" aria-hidden>
-        {cells.map((row, r) => row.map((v, c) => (
-          <rect key={`${r}-${c}`} x={c * 40 + 2} y={r * 40 + 2} width="36" height="36" rx="7"
-            fill={v > 0.4 ? "#ef5b45" : v > -0.15 ? "#f0d48f" : "#5fb3ad"} opacity={0.1 + Math.abs(v) * 0.16} />
-        )))}
-        <motion.path d="M60 300 C 200 290, 330 250, 470 220 S 700 120, 980 70" stroke="#ffffff" strokeOpacity="0.3" strokeWidth="4" strokeDasharray="8 10" fill="none" strokeLinecap="round" style={{ pathLength: a }} />
-        <motion.path d="M60 300 C 160 330, 330 330, 520 300 S 760 230, 860 160 S 960 90, 980 70" stroke="#ffffff" strokeWidth="6" fill="none" strokeLinecap="round" style={{ pathLength: b }} />
-        <circle cx="60" cy="300" r="10" fill="#fff" />
-        <circle cx="980" cy="70" r="13" fill="#5fb3ad" stroke="#fff" strokeWidth="4" />
-      </svg>
-      <div className="absolute left-10 top-6 flex flex-wrap gap-2 md:left-16 md:top-8">
-        <span className="flex items-center gap-2 rounded-full bg-black/70 px-3 py-1.5 text-[12px] text-white backdrop-blur"><NavigationArrowIcon size={12} weight="fill" /> Safer route suggested</span>
-        <span className="flex items-center gap-2 rounded-full bg-black/70 px-3 py-1.5 text-[12px] text-white backdrop-blur"><span className="h-2 w-2 rounded-full bg-[#ef5b45]" /> Higher risk area</span>
-        <span className="flex items-center gap-2 rounded-full bg-black/70 px-3 py-1.5 text-[12px] text-white backdrop-blur"><span className="h-2 w-2 rounded-full bg-[#5fb3ad]" /> Lower risk area</span>
+    <div ref={ref} className="relative w-full px-4 pb-4 md:px-6 md:pb-6">
+      <div className="relative overflow-hidden rounded-[24px] border border-white/[0.06]">
+        <RouteMap p={p} className="block aspect-[16/10] w-full md:aspect-[16/8]" />
+        <div className="absolute left-4 top-4 flex flex-wrap gap-2 md:left-6 md:top-6">
+          <span className="flex items-center gap-2 rounded-full bg-black/80 px-3 py-1.5 text-[12px] text-white"><span className="h-2 w-2 rounded-full bg-[#ef5b45]" /> Higher risk area</span>
+          <span className="flex items-center gap-2 rounded-full bg-black/80 px-3 py-1.5 text-[12px] text-white"><span className="h-2 w-2 rounded-full bg-[#5fb3ad]" /> Lower risk area</span>
+        </div>
+        <div className="absolute bottom-4 right-4 hidden w-[230px] rounded-[18px] border border-white/10 bg-black/85 p-4 text-left md:block">
+          <p className="caption-5 text-white/50">Area safety</p>
+          <p className="mt-1 font-display text-[30px] font-medium leading-none">8.4<span className="text-[15px] text-white/40"> /10 on this route</span></p>
+          <div className="mt-3 flex gap-1">{Array.from({ length: 10 }, (_, i) => <span key={i} className="h-1.5 flex-1 rounded-full" style={{ background: i < 8 ? "#5fb3ad" : "#2a2a2a" }} />)}</div>
+        </div>
       </div>
     </div>
   );

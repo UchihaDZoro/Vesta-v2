@@ -9,6 +9,7 @@ import { SPECS } from "../data/content";
 import { ScrollWords } from "./ui";
 import { IconTile, ShowCard, TONES, type Tone } from "./elements";
 import { Scrub, useSmoothProgress, useWindow } from "./motion";
+import { AreaChart, useNumber } from "./viz";
 
 /** Both boards side by side, sliding into place with dimension callouts drawn around them. */
 function Boards() {
@@ -85,7 +86,7 @@ function PowerCollage() {
   const ref = useRef<HTMLDivElement>(null);
   const p = useSmoothProgress(ref, ["start end", "center center"]);
   const ring = useWindow(p, 0.2, 0.9);
-  const curve = useWindow(p, 0.35, 1);
+  const curve = useNumber(useWindow(p, 0.35, 1));
   return (
     <div ref={ref} className="relative h-[380px] w-full max-w-[520px]">
       <Scrub y={60} rotate={-3} className="absolute left-6 top-4 w-[200px]">
@@ -108,13 +109,10 @@ function PowerCollage() {
           <p className="mt-3 font-display text-[22px] font-medium">3 to 5 days</p>
         </div>
       </Scrub>
-      <Scrub y={160} rotate={-2} className="absolute bottom-6 left-10 w-[230px]">
+      <Scrub y={160} rotate={-2} className="absolute bottom-4 left-6 w-[280px]">
         <div className="rounded-[18px] bg-white p-4 text-left text-black">
           <div className="flex items-center justify-between"><span className="text-[13px] font-semibold">Charging</span><span className="rounded-full bg-black px-2 py-0.5 text-[10px] text-white">Type C</span></div>
-          <svg viewBox="0 0 200 80" className="mt-2 w-full" aria-hidden>
-            {[20, 40, 60].map((y) => <line key={y} x1="0" x2="200" y1={y} y2={y} stroke="#eee" />)}
-            <motion.path d="M0 72 C 40 60, 70 30, 110 20 S 170 12, 200 10" stroke="#ef5b45" strokeWidth="3" fill="none" strokeLinecap="round" style={{ pathLength: curve }} />
-          </svg>
+          <div className="mt-1"><AreaChart id="chg" light p={curve} color="#ef5b45" values={[0.08, 0.3, 0.52, 0.7, 0.84, 0.93, 0.97]} labels={["0", "20", "40", "60 min"]} unit="%" height={120} /></div>
         </div>
       </Scrub>
       <Scrub y={200} rotate={4} className="absolute bottom-10 right-10">
