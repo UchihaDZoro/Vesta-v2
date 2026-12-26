@@ -1,161 +1,133 @@
-import React, { useRef, useState, useEffect } from "react";
-import { motion, useScroll, useTransform } from "motion/react";
-import VestaLogo from "./VestaLogo";
-import { ShieldAlert, ArrowRight, Sparkles } from "lucide-react";
+import { useRef } from "react";
+import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
+import GlassesArt from "./GlassesArt";
+import { EASE, Magnetic, SplitHeading } from "./ui";
+
+/** Concentric gold rings echoing the ring around the logo. */
+function Rings() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute left-1/2 top-[58%] -z-10 -translate-x-1/2 -translate-y-1/2">
+      <svg width="1100" height="1100" viewBox="0 0 1100 1100" className="max-w-none opacity-80">
+        <defs>
+          <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#e2c784" stopOpacity="0.9" />
+            <stop offset="0.5" stopColor="#b8913f" stopOpacity="0.15" />
+            <stop offset="1" stopColor="#e2c784" stopOpacity="0.7" />
+          </linearGradient>
+        </defs>
+        <g className="origin-center animate-spin-slow" style={{ transformBox: "fill-box" }}>
+          <circle cx="550" cy="550" r="540" fill="none" stroke="url(#ring)" strokeWidth="1" strokeDasharray="2 10" />
+        </g>
+        <g className="origin-center animate-spin-slower" style={{ transformBox: "fill-box" }}>
+          <circle cx="550" cy="550" r="430" fill="none" stroke="url(#ring)" strokeWidth="1.2" />
+          <circle cx="550" cy="120" r="4" fill="#b8913f" />
+        </g>
+        <circle cx="550" cy="550" r="320" fill="none" stroke="#e6dcc8" strokeWidth="1" />
+      </svg>
+    </div>
+  );
+}
 
 export default function Hero() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const artY = useTransform(scrollYProgress, [0, 1], [0, 160]);
+  const artScale = useTransform(scrollYProgress, [0, 1], [1, 0.88]);
+  const textY = useTransform(scrollYProgress, [0, 1], [0, -80]);
+  const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
 
-  // Handle subtle interactive mouse tilt/parallax
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!containerRef.current) return;
-    const { left, top, width, height } = containerRef.current.getBoundingClientRect();
-    const x = (e.clientX - left - width / 2) / 25;
-    const y = (e.clientY - top - height / 2) / 25;
-    setMousePosition({ x, y });
-  };
-
-  const handleMouseLeave = () => {
-    setMousePosition({ x: 0, y: 0 });
-  };
-
-  // Scroll driven animation values
-  const { scrollY } = useScroll();
-  const logoY = useTransform(scrollY, [0, 800], [0, -150]);
-  const logoScale = useTransform(scrollY, [0, 800], [1, 0.9]);
-  const logoOpacity = useTransform(scrollY, [0, 600], [1, 0]);
-  const textY = useTransform(scrollY, [0, 800], [0, -80]);
-
-  // Handle smooth scroll anchor trigger
-  const scrollToAbout = () => {
-    const nextSection = document.querySelector("#about");
-    if (nextSection) {
-      nextSection.scrollIntoView({ behavior: "smooth" });
-    }
-  };
-
-  const scrollToContact = () => {
-    const contactSection = document.querySelector("#contact");
-    if (contactSection) {
-      contactSection.scrollIntoView({ behavior: "smooth" });
-    }
-  };
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const rx = useSpring(useTransform(my, [-0.5, 0.5], [9, -9]), { stiffness: 120, damping: 20 });
+  const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-14, 14]), { stiffness: 120, damping: 20 });
 
   return (
     <section
-      id="hero"
-      ref={containerRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="relative min-h-screen md:min-h-[100dvh] py-12 md:py-0 flex flex-col justify-center items-center overflow-hidden bg-[#FCFAF7] px-6 lg:px-8 my-0 text-center snap-start snap-always"
+      id="top"
+      ref={ref}
+      className="grain relative isolate overflow-hidden pt-28 pb-16 md:pt-44 md:pb-28"
+      onPointerMove={(e) => {
+        if (reduce || e.pointerType !== "mouse") return;
+        const r = e.currentTarget.getBoundingClientRect();
+        mx.set((e.clientX - r.left) / r.width - 0.5);
+        my.set((e.clientY - r.top) / r.height - 0.5);
+      }}
+      onPointerLeave={() => { mx.set(0); my.set(0); }}
     >
-      {/* Premium HTML5 Ambient Background Video */}
-      <div className="absolute inset-0 w-full h-full overflow-hidden z-0 pointer-events-none">
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          className="w-full h-full object-cover"
-          style={{ objectPosition: "center center" }}
-          poster="/Logo.png"
-        >
-          <source src="/vesta_video.mp4" type="video/mp4" />
-          <p className="sr-only">Your browser does not support the video tag.</p>
-        </video>
-        {/* Subtle premium light overlay (25% opacity) to elevate typography readability while preserving high video vibrancy */}
-        <div className="absolute inset-0 bg-[#FCFAF7]/25 backdrop-blur-[1px]" />
-      </div>
+      {/* warm light */}
+      <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(60%_55%_at_50%_60%,#fff7e4_0%,rgba(251,248,241,0)_70%),radial-gradient(40%_40%_at_85%_15%,rgba(52,163,154,0.10),transparent_70%),radial-gradient(35%_35%_at_10%_30%,rgba(226,199,132,0.25),transparent_70%)]" />
+      <Rings />
 
-      {/* Background radial glow overlaid above the video for luxury integration */}
-      <div className="absolute inset-0 pointer-events-none z-0">
-        <div className="absolute top-[25%] left-1/2 -translate-x-1/2 w-[70vw] h-[70vw] max-w-[800px] max-h-[800px] rounded-full bg-radial from-brand-teal/10 via-brand-teal/2 to-transparent blur-3xl pointer-events-none" />
-        <div className="absolute -top-[10%] left-[20%] w-[40vw] h-[40vw] rounded-full bg-radial from-brand-gold/8 via-transparent to-transparent blur-3xl pointer-events-none" />
-      </div>
-
-      {/* Content wrapper with motion parallax */}
-      <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center select-none pt-8">
-        {/* Cinematic 3D Floating rotating Logo centerpiece */}
+      <motion.div style={{ y: textY, opacity: fade }} className="container-x relative text-center">
         <motion.div
-          style={{ y: logoY, scale: logoScale, opacity: logoOpacity }}
-          className="relative mb-8 cursor-grab active:cursor-grabbing preserve-3d"
-          animate={{
-            rotateX: mousePosition.y * 0.8,
-            rotateY: mousePosition.x * 0.8,
-            y: [0, -10, 0],
-          }}
-          transition={{
-            rotateX: { type: "spring", stiffness: 120, damping: 20 },
-            rotateY: { type: "spring", stiffness: 120, damping: 20 },
-            y: { duration: 6, ease: "easeInOut", repeat: Infinity },
-          }}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, ease: EASE, delay: 0.1 }}
+          className="mx-auto inline-flex items-center gap-2.5 rounded-full bg-white/70 py-1.5 pl-1.5 pr-4 text-[13px] font-medium text-ink-soft ring-1 ring-line backdrop-blur"
         >
-          {/* Layered glowing backdrop blurs beneath the main 3D logo */}
-          <div className="absolute inset-0 bg-[#0F8B8D]/8 rounded-full blur-2xl transform scale-110 animate-pulse-subtle" />
-          <div className="absolute inset-0 bg-[#D4A64A]/8 rounded-full blur-xl transform scale-90 translate-y-3" />
-
-          {/* Vesta Logo with 3D Depth Styling (Luxury Cream Plate Badge replicating the user's uploaded design) */}
-          <div
-            className="p-3 rounded-full border border-brand-gold/20 relative overflow-hidden group shadow-[0_25px_60px_rgba(15,139,141,0.15)] bg-white/40 backdrop-blur-md"
-          >
-            {/* Glossy sheen on hover */}
-            <div className="absolute inset-0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-out bg-gradient-to-r from-transparent via-[#FAF9F7]/20 to-transparent pointer-events-none" />
-            
-            <VestaLogo size={240} variant="cream-plate" />
-          </div>
-        </motion.div>
-
-        {/* Text Area */}
-        <motion.div style={{ y: textY }} className="flex flex-col items-center">
-          {/* Headline */}
-          <motion.h1
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
-            className="font-display font-extrabold text-[44px] sm:text-[62px] lg:text-[72px] leading-[1.05] tracking-tight text-neutral-900 max-w-4xl"
-          >
-            Empowering Safety <br />
-            <span className="text-gradient-glowing-gold tracking-tighter">
-              Through Innovation
+          <span className="relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-light">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-coral opacity-75" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-coral" />
             </span>
-          </motion.h1>
-
-          {/* Subheading */}
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
-            className="mt-6 text-neutral-700 text-base sm:text-lg max-w-2xl font-light leading-relaxed px-4"
-          >
-            Vesta develops intelligent safety technologies that combine wearable innovation, artificial intelligence, and connected response systems to help people stay protected when it matters most.
-          </motion.p>
-
-          {/* Buttons CTA Group */}
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.45 }}
-            className="mt-8 flex flex-col sm:flex-row gap-4 items-center justify-center w-full max-w-md px-4"
-          >
-            <button
-              onClick={scrollToAbout}
-              className="w-full sm:w-auto px-8 py-4 rounded-xl text-sm font-bold tracking-wider uppercase text-[#0A0A0A] bg-brand-gold hover:bg-brand-gold-light transition-all duration-300 shadow-[0_8px_32px_rgba(212,166,74,0.22)] hover:shadow-[0_12px_44px_rgba(212,166,74,0.35)] hover:-translate-y-0.5 cursor-pointer flex items-center justify-center gap-2 group"
-            >
-              Explore Vesta
-              <ArrowRight size={16} className="transform group-hover:translate-x-1 transition-transform duration-300" />
-            </button>
-            
-            <button
-              onClick={scrollToContact}
-              className="w-full sm:w-auto px-8 py-4 rounded-xl text-sm font-semibold tracking-wider uppercase text-neutral-800 border border-neutral-300/80 bg-white/60 hover:bg-white hover:border-brand-gold-light/40 shadow-sm transition-all duration-300 hover:-translate-y-0.5 cursor-pointer flex items-center justify-center gap-2"
-            >
-              Contact Us
-            </button>
-          </motion.div>
+            In development
+          </span>
+          <span className="whitespace-nowrap"><span className="hidden sm:inline">Supported by </span>MeitY Genesis EIR 3.0</span>
         </motion.div>
-      </div>
+
+        <p className="eyebrow mt-7 md:mt-8">AI smart glasses for women's safety</p>
+        <SplitHeading
+          as="h1"
+          immediate
+          stagger={0.08}
+          text="Safety you can *wear.*"
+          className="display mx-auto mt-5 max-w-5xl text-[clamp(56px,10vw,148px)] text-ink"
+        />
+        <motion.p
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1, ease: EASE, delay: 0.7 }}
+          className="mx-auto mt-7 max-w-xl text-[17px] leading-relaxed text-ink-soft md:text-[19px]"
+        >
+          VESTA looks like an everyday pair of glasses. One press, or a sudden fall, alerts the people you trust with your
+          live location and starts recording evidence. No phone in hand needed.
+        </motion.p>
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1, ease: EASE, delay: 0.85 }}
+          className="mt-9 flex flex-wrap items-center justify-center gap-3"
+        >
+          <Magnetic href="#contact" className="btn btn-primary">
+            Talk to the founders <ArrowUpRight size={17} />
+          </Magnetic>
+          <Magnetic href="#how" className="btn btn-ghost">
+            See how it works
+          </Magnetic>
+        </motion.div>
+      </motion.div>
+
+      <motion.div style={{ y: artY, scale: artScale }} className="container-x relative mt-10 md:mt-20" >
+        <motion.div style={{ rotateX: rx, rotateY: ry, transformPerspective: 1400 }} className="mx-auto max-w-[920px]">
+          <GlassesArt className="w-full drop-shadow-[0_30px_40px_rgba(138,106,38,0.12)]" delay={0.5} />
+        </motion.div>
+      </motion.div>
+
+      <motion.a
+        href="#problem"
+        aria-label="Scroll to next section"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 2.4, duration: 1 }}
+        className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.2em] text-mute md:flex"
+      >
+        <motion.span animate={reduce ? {} : { y: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 2.2, ease: "easeInOut" }}>
+          <ArrowDown size={14} />
+        </motion.span>
+        Scroll
+      </motion.a>
     </section>
   );
 }
