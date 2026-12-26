@@ -165,7 +165,7 @@ export default function Hero() {
   }, [paused]);
 
   return (
-    <section id="top" ref={ref} className="relative h-[300vh] overflow-x-clip bg-night" aria-label="VESTA, AI safety glasses for women">
+    <section id="top" ref={ref} style={{ ["--sx" as string]: "50%", ["--sy" as string]: "12%" }} className="sheen relative h-[300vh] overflow-x-clip bg-night" aria-label="VESTA, AI safety glasses for women">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <motion.div style={{ y: headY, opacity: headO }} className="wrap relative z-10 flex flex-col items-center pt-28 text-center md:pt-32">
           <motion.span

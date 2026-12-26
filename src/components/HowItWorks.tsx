@@ -1,11 +1,12 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { BluetoothIcon, CheckIcon, HandTapIcon, HeartbeatIcon, MapPinIcon, MicrophoneIcon, PersonSimpleWalkIcon, ShareNetworkIcon, SirenIcon, SunHorizonIcon, WarningIcon, WaveformIcon } from "@phosphor-icons/react";
 import { STEPS } from "../data/content";
 import { ScrollWords } from "./ui";
 import { Avatars, IconTile } from "./elements";
 import { SCROLL_SPRING } from "./motion";
-import { AreaChart, RiskRing, RouteMap, useNumber, waveHeights } from "./viz";
+import { AreaChart, RiskRing, useNumber, waveHeights } from "./viz";
+import NavMap from "./NavMap";
 
 /** Landscape app screen: a slim title bar over a dark canvas. */
 function Screen({ title, status, children }: { title: string; status: ReactNode; children: ReactNode }) {
@@ -82,7 +83,7 @@ function CircleScreen({ k }: { k: number }) {
   return (
     <Screen title="Alert sent" status={<><span className="h-1.5 w-1.5 rounded-full bg-[#ef5b45]" /> REC 00:42</>}>
       <div className="relative min-h-0 overflow-hidden rounded-[16px]">
-        <RouteMap p={0.35 + k * 0.65} tags={false} className="absolute inset-0 h-full w-full" />
+        <NavMap p={0.35 + k * 0.65} className="absolute inset-0 h-full w-full" />
         <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/80 px-2.5 py-1 text-[11px]"><MapPinIcon size={11} weight="fill" className="text-[#7fd3cb]" /> Live location</span>
       </div>
       <div className="flex min-h-0 flex-col gap-2">
@@ -105,31 +106,50 @@ function CircleScreen({ k }: { k: number }) {
 
 const SCREENS = [NoticeScreen, RiskScreen, CircleScreen];
 
-/** One card's flight: rises tilted from below, settles, then tips away upward as the next arrives. */
-function Card({ p, i, children }: { p: MotionValue<number>; i: number; children: (k: number) => ReactNode }) {
-  const n = STEPS.length;
-  const s = useTransform(p, (v) => v * n - i);
-  const first = i === 0, last = i === n - 1;
-  const y = useTransform(s, (v) => {
-    if (v < 0) return first ? 0 : Math.min(1, -v / 0.7) * 115;
-    if (v > 0.7 && !last) return -Math.min(1, (v - 0.7) / 0.6) * 120;
-    return 0;
-  });
-  const rot = useTransform(s, (v) => {
-    if (v < 0) return first ? -2 : -2 + Math.min(1, -v / 0.7) * 12;
-    if (v > 0.7 && !last) return -2 - Math.min(1, (v - 0.7) / 0.6) * 9;
-    return -2;
-  });
-  const rx = useTransform(s, (v) => (v < 0 && !first ? Math.min(1, -v / 0.7) * 22 : v > 0.7 && !last ? -Math.min(1, (v - 0.7) / 0.6) * 14 : 6));
-  const o = useTransform(s, (v) => (v < -0.75 || (v > 1.3 && !last) ? 0 : 1));
-  const local = useNumber(useTransform(s, (v) => Math.min(1, Math.max(0, (v + 0.15) / 0.8))));
-  const yPct = useTransform(y, (v) => `${v}%`);
+const STEP_DEG = 42;
+
+/** The wheel: screens sit on a large hub below the stage and the hub turns with the scroll. */
+function Wheel({ f }: { f: MotionValue<number> }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(900);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const cw = Math.min(w * 0.82, 700);
+  const R = cw * 1.3;
+  const v = useNumber(f);
   return (
-    <motion.div className="absolute inset-0 grid place-items-center [perspective:1800px]" style={{ opacity: o }}>
-      <motion.div className="aspect-[16/10] w-[min(86vw,760px)] md:w-[min(44vw,760px)]" style={{ y: yPct, rotate: rot, rotateX: rx, transformOrigin: "50% 100%" }}>
-        {children(local)}
-      </motion.div>
-    </motion.div>
+    <div ref={box} className="absolute inset-0">
+      {/* hub ring and ticks, turning with the cards */}
+      <div className="pointer-events-none absolute left-1/2" style={{ top: `calc(50% + ${R}px)`, transform: `rotate(${-v * STEP_DEG}deg)` }} aria-hidden>
+        <div className="absolute rounded-full border border-white/[0.07]" style={{ width: (R + cw * 0.42) * 2, height: (R + cw * 0.42) * 2, left: -(R + cw * 0.42), top: -(R + cw * 0.42) }} />
+        <div className="absolute rounded-full border border-dashed border-white/[0.06]" style={{ width: (R - cw * 0.45) * 2, height: (R - cw * 0.45) * 2, left: -(R - cw * 0.45), top: -(R - cw * 0.45) }} />
+        {Array.from({ length: 72 }, (_, i) => (
+          <span key={i} className="absolute left-0 top-0 w-px origin-top bg-white/15" style={{ height: i % 6 === 0 ? 16 : 8, transform: `rotate(${i * 5}deg) translateY(${R + cw * 0.42 + 8}px)` }} />
+        ))}
+      </div>
+      {SCREENS.map((S, i) => {
+        const d = i - v;
+        const ang = d * STEP_DEG;
+        const o = Math.max(0, 1 - Math.abs(d) * 0.85);
+        const k = Math.min(1, Math.max(0, (v - (i - 0.6)) / 0.8));
+        return (
+          <div key={i} className="absolute left-1/2" style={{ top: `calc(50% + ${R}px)`, transform: `rotate(${ang}deg)`, opacity: o, zIndex: 10 - Math.round(Math.abs(d) * 3), pointerEvents: Math.abs(d) < 0.5 ? "auto" : "none" }}>
+            <div className="absolute aspect-[16/10]" style={{ width: cw, left: -cw / 2, top: -R - (cw * 10) / 32, filter: `blur(${Math.min(6, Math.abs(d) * 5)}px)`, transform: `scale(${1 - Math.min(0.12, Math.abs(d) * 0.1)})` }}>
+              <S k={k} />
+            </div>
+          </div>
+        );
+      })}
+      {/* step dots */}
+      <div className="absolute bottom-8 left-1/2 flex -translate-x-1/2 gap-2">
+        {SCREENS.map((_, i) => <span key={i} className="h-1.5 rounded-full bg-white transition-all duration-500" style={{ width: Math.round(v) === i ? 28 : 6, opacity: Math.round(v) === i ? 0.9 : 0.25 }} />)}
+      </div>
+    </div>
   );
 }
 
@@ -141,17 +161,23 @@ function Block({ f, i, children }: { f: MotionValue<number>; i: number; children
 
 /**
  * Pinned stage story modelled on a product walkthrough: on the left the steps scroll through a fixed window,
- * on the right landscape app screens rise tilted from below, settle, and tip away as the next one comes in.
+ * on the right three app screens sit on a wheel that turns with the scroll, fading in and out as they pass the top.
  */
 export default function HowItWorks() {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const p = useSpring(scrollYProgress, SCROLL_SPRING);
-  const f = useTransform(p, (v) => Math.min(STEPS.length - 1, Math.max(0, v * STEPS.length - 0.35)));
+  // continuous position, then eased so the wheel holds on each screen and turns between them
+  const raw = useTransform(p, (v) => Math.min(STEPS.length - 1, Math.max(0, v * STEPS.length - 0.35)));
+  const f = useTransform(raw, (v) => {
+    const i = Math.floor(v), fr = v - i;
+    const k = Math.min(1, Math.max(0, (fr - 0.2) / 0.6));
+    return Math.min(STEPS.length - 1, i + k * k * (3 - 2 * k));
+  });
   const colY = useTransform(f, (v) => `calc(${-v} * var(--block))`);
 
   return (
-    <section id="how" data-tone="dark" className="relative bg-night text-ivory">
+    <section id="how" data-tone="dark" style={{ ["--sx" as string]: "30%", ["--sy" as string]: "2%" }} className="sheen sheen-line relative bg-night text-ivory">
       <div className="wrap section text-center">
         <h2 className="heading-1 tone-dark">How it works</h2>
         <ScrollWords className="body-lead mx-auto mt-6 max-w-[560px] text-white/70" dim={0.25} text="Three moments, from the first sign that something is wrong to the moment your people know where you are." />
@@ -173,11 +199,9 @@ export default function HowItWorks() {
 
           <div className="relative overflow-hidden bg-[#121212]">
             <svg className="pointer-events-none absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden>
-              <polygon points="18,0 100,0 100,62 40,100 0,100 0,30" fill="#171717" />
+              <polygon points="18,0 100,0 100,62 40,100 0,100 0,30" fill="#161616" />
             </svg>
-            {SCREENS.map((S, i) => (
-              <Card key={i} p={p} i={i}>{(k) => <S k={k} />}</Card>
-            ))}
+            <Wheel f={f} />
           </div>
         </div>
       </div>

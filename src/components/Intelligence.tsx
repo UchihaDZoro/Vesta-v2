@@ -1,137 +1,204 @@
 import { useRef } from "react";
-import { motion, useTransform, type MotionValue } from "motion/react";
-import { BellRingingIcon, CheckIcon, MapPinIcon, MicrophoneIcon, NavigationArrowIcon, PersonSimpleWalkIcon, WarningIcon } from "@phosphor-icons/react";
+import { AnimatePresence, motion, useTransform } from "motion/react";
+import { BellRingingIcon, CheckIcon, MapPinIcon, MicrophoneIcon, NavigationArrowIcon, PersonSimpleWalkIcon, UsersThreeIcon, WarningIcon } from "@phosphor-icons/react";
 import { AI_FEATURES } from "../data/content";
 import { ScrollWords } from "./ui";
 import { Avatars, IconTile, ShowCard } from "./elements";
 import { Scrub, useSmoothProgress, useWindow } from "./motion";
-import { RiskRing, RouteMap, useNumber } from "./viz";
+import { RiskRing, useClock, useNumber, waveHeights } from "./viz";
+import NavMap from "./NavMap";
 
 const F = Object.fromEntries(AI_FEATURES.map((f) => [f.id, f]));
 
-/** Waveform that swells as the card scrolls in, with one spike flagged as distress. */
+const chip = "flex items-center gap-2 rounded-full border border-white/10 bg-[#1a1a1a] py-1.5 pl-1.5 pr-4 text-[13px] transition-[border-color,background-color,color] duration-500";
+
+/** Live voice and movement trace. Every few seconds a spike builds, gets flagged, then settles again. */
 function DistressVisual() {
   const ref = useRef<HTMLDivElement>(null);
-  const p = useSmoothProgress(ref, ["start end", "center center"]);
-  const bars = Array.from({ length: 34 }, (_, i) => 0.25 + Math.abs(Math.sin(i * 0.9) * Math.cos(i * 0.35)) * 0.6);
+  const p = useNumber(useSmoothProgress(ref, ["start end", "center center"]));
+  const t = useClock(ref);
+  const cyc = t % 6;
+  const spike = Math.max(0, Math.min(1, (cyc - 2.2) / 0.6)) * (1 - Math.max(0, Math.min(1, (cyc - 4.6) / 0.8)));
+  const flagged = spike > 0.6;
+  const bars = waveHeights(38, t * 1.3, spike);
+  const move = Array.from({ length: 38 }, (_, i) => 0.5 + Math.sin(i * 0.45 + t * 2.4) * 0.12 + (i > 22 && i < 28 ? spike * 0.35 * Math.sin(i + t * 9) : 0));
   return (
-    <div ref={ref} className="relative mb-10 w-full max-w-[460px] px-6">
-      <div className="flex h-[150px] items-center gap-[5px]">
-        {bars.map((h, i) => <Bar key={i} p={p} h={i === 21 ? 1 : h} i={i} hot={i >= 19 && i <= 23} />)}
+    <div ref={ref} className="relative mb-10 w-full max-w-[470px] px-6">
+      <div className="mb-3 flex items-center justify-between text-[12px] text-white/45">
+        <span className="flex items-center gap-2"><span className="relative flex h-2 w-2"><span className="absolute inset-0 animate-ping rounded-full bg-[#ef5b45] opacity-60" /><span className="relative h-2 w-2 rounded-full bg-[#ef5b45]" /></span>Listening on device</span>
+        <span className="font-mono tabular-nums">{String(Math.floor(t / 60)).padStart(2, "0")}:{String(Math.floor(t % 60)).padStart(2, "0")}</span>
       </div>
-      <div className="mt-6 flex justify-center gap-2">
-        <span className="flex items-center gap-2 rounded-full border border-white/10 bg-[#1a1a1a] py-1.5 pl-1.5 pr-4 text-[13px]"><IconTile icon={MicrophoneIcon} tone="coral" size={24} /> Voice</span>
-        <span className="flex items-center gap-2 rounded-full border border-white/10 bg-[#1a1a1a] py-1.5 pl-1.5 pr-4 text-[13px]"><IconTile icon={PersonSimpleWalkIcon} tone="violet" size={24} /> Behaviour</span>
+      <div className="flex h-[120px] items-center gap-[4px]">
+        {bars.map((h, i) => {
+          const hot = i > 21 && i < 28 && spike > 0.05;
+          return <span key={i} className="flex-1 rounded-full" style={{ height: `${Math.max(6, h * 100 * Math.min(1, p * 1.4 - i / 80))}%`, background: hot ? "linear-gradient(#ff8a6e,#e2412b)" : "#2f2f2f" }} />;
+        })}
       </div>
-      <motion.span style={{ opacity: useWindow(p, 0.7, 1) }} className="absolute left-[58%] top-[-14px] -translate-x-1/2 -rotate-6 rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-black">Possible distress</motion.span>
+      <svg viewBox="0 0 380 50" className="mt-3 w-full" aria-hidden>
+        <polyline points={move.map((v, i) => `${i * 10},${50 - v * 50}`).join(" ")} fill="none" stroke={flagged ? "#a89bff" : "#4a4a4a"} strokeWidth={2} strokeLinejoin="round" style={{ transition: "stroke .5s" }} />
+      </svg>
+      <div className="mt-5 flex justify-center gap-2">
+        <span className={`${chip} ${flagged ? "border-[#ef5b45]/60 text-white" : "text-white/70"}`}><IconTile icon={MicrophoneIcon} tone="coral" size={24} /> Voice</span>
+        <span className={`${chip} ${flagged ? "border-[#8b7bff]/60 text-white" : "text-white/70"}`}><IconTile icon={PersonSimpleWalkIcon} tone="violet" size={24} /> Behaviour</span>
+      </div>
+      <AnimatePresence>
+        {flagged && (
+          <motion.span key="flag" initial={{ opacity: 0, y: 10, scale: 0.9, rotate: -6 }} animate={{ opacity: 1, y: 0, scale: 1, rotate: -6 }} exit={{ opacity: 0, y: -8 }} transition={{ type: "spring", stiffness: 260, damping: 20 }}
+            className="absolute left-[60%] top-[14px] -translate-x-1/2 rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-black shadow-[0_14px_30px_-12px_rgba(0,0,0,0.9)]">Possible distress</motion.span>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
-function Bar({ p, h, i, hot }: { p: MotionValue<number>; h: number; i: number; hot: boolean }) {
-  const s = useTransform(p, [i / 60, i / 60 + 0.45], [0.08, h]);
-  return <motion.span className="flex-1 rounded-full" style={{ height: "100%", scaleY: s, background: hot ? "linear-gradient(#ff8a6e,#e2412b)" : "#2d2d2d" }} />;
-}
 
-/** Four signals drawn into one picture: thin gradient arcs in a tick dial, labels riding the orbit. */
+const SIGNALS = [
+  { l: "Location", v: "Quiet street" },
+  { l: "Movement", v: "Sudden stop" },
+  { l: "Physiological", v: "Heart rate up" },
+  { l: "Context", v: "Late, low light" },
+];
+
+/** Four signals drawn into one picture. The ring cycles through each signal while its orbit turns slowly. */
 function MultimodalVisual() {
   const ref = useRef<HTMLDivElement>(null);
   const p = useNumber(useSmoothProgress(ref, ["start end", "center 45%"]));
+  const t = useClock(ref);
+  const step = Math.floor(t / 2.2);
+  const settled = p > 0.95;
+  const active = settled ? step % 5 : undefined;
+  const all = active === 4;
   return (
     <div ref={ref} className="mb-8 aspect-square w-full max-w-[400px] px-4" style={{ transform: `rotate(${(1 - p) * -30}deg)` }}>
-      <RiskRing p={p} id="mm" />
+      <RiskRing p={p} id="mm" spin={t * 6} active={all ? undefined : active}
+        center={active === undefined || all ? "Risk picture" : SIGNALS[active].l}
+        sub={active === undefined ? undefined : all ? "Combined: elevated" : SIGNALS[active].v} />
     </div>
   );
 }
 
-/** Forecast line that climbs toward a threshold, drawn with the scroll. */
+/** Forecast line that climbs toward a threshold. A scanner keeps sweeping the hour ahead once it is drawn. */
 function PredictiveVisual() {
   const ref = useRef<HTMLDivElement>(null);
   const p = useSmoothProgress(ref, ["start end", "center center"]);
   const draw = useWindow(p, 0.15, 0.9);
   const tag = useWindow(p, 0.8, 1);
+  const t = useClock(ref);
+  const scan = 250 + ((t * 40) % 170);
+  const pulse = 7 + Math.sin(t * 3) * 2;
+  const mins = Math.max(1, 9 - Math.floor((t % 18) / 2));
   return (
     <div ref={ref} className="relative mb-10 w-full max-w-[480px] px-6">
       <svg viewBox="0 0 420 200" className="w-full" aria-hidden>
+        <defs>
+          <linearGradient id="future" x1="0" x2="1"><stop offset="0" stopColor="#ffffff" stopOpacity="0" /><stop offset="1" stopColor="#ffffff" stopOpacity="0.05" /></linearGradient>
+          <linearGradient id="scan" x1="0" x2="1"><stop offset="0" stopColor="#f0d48f" stopOpacity="0" /><stop offset="1" stopColor="#f0d48f" stopOpacity="0.22" /></linearGradient>
+          <linearGradient id="fc-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f0d48f" stopOpacity="0.18" /><stop offset="1" stopColor="#f0d48f" stopOpacity="0" /></linearGradient>
+        </defs>
         {[40, 80, 120, 160].map((y) => <line key={y} x1="0" x2="420" y1={y} y2={y} stroke="#1f1f1f" />)}
         <rect x="250" y="0" width="170" height="200" fill="url(#future)" />
-        <defs><linearGradient id="future" x1="0" x2="1"><stop offset="0" stopColor="#ffffff" stopOpacity="0" /><stop offset="1" stopColor="#ffffff" stopOpacity="0.05" /></linearGradient></defs>
-        <line x1="0" x2="420" y1="60" y2="60" stroke="#ef5b45" strokeDasharray="5 6" strokeOpacity="0.7" />
+        <rect x={scan - 40} y="0" width="40" height="200" fill="url(#scan)" />
+        <line x1={scan} x2={scan} y1="0" y2="200" stroke="#f0d48f" strokeOpacity="0.5" />
+        <line x1="0" x2="420" y1="60" y2="60" stroke="#ef5b45" strokeDasharray="5 6" strokeOpacity={0.5 + Math.sin(t * 3) * 0.25} />
         <text x="8" y="52" fontSize="11" fill="#ef5b45">Unsafe</text>
         <line x1="250" x2="250" y1="0" y2="200" stroke="#3a3a3a" strokeDasharray="3 5" />
         <text x="258" y="190" fontSize="11" fill="#777">Ahead</text>
-        <motion.path d="M0 170 C 50 165, 90 150, 140 150 S 220 130, 250 112 S 330 70, 410 42" stroke="#f0d48f" strokeWidth="3" fill="none" strokeLinecap="round" style={{ pathLength: draw }} />
-        <motion.circle cx="352" cy="60" r="7" fill="#ef5b45" stroke="#111" strokeWidth="3" style={{ opacity: tag }} />
+        <text x="8" y="190" fontSize="11" fill="#555">Now</text>
+        <motion.path d="M0 170 C 50 165, 90 150, 140 150 S 220 130, 250 112 S 330 70, 410 42 L410 200 L0 200 Z" fill="url(#fc-fill)" style={{ opacity: tag }} />
+        <motion.path d="M0 170 C 50 165, 90 150, 140 150 S 220 130, 250 112" stroke="#f0d48f" strokeWidth="3" fill="none" strokeLinecap="round" style={{ pathLength: draw }} />
+        <motion.path d="M250 112 S 330 70, 410 42" stroke="#f0d48f" strokeWidth="3" fill="none" strokeLinecap="round" strokeDasharray="2 7" style={{ opacity: tag }} />
+        <motion.g style={{ opacity: tag }}>
+          <circle cx="352" cy="60" r={pulse + 8} fill="#ef5b45" opacity="0.18" />
+          <circle cx="352" cy="60" r="7" fill="#ef5b45" stroke="#111" strokeWidth="3" />
+        </motion.g>
       </svg>
-      <motion.div style={{ opacity: tag, y: useTransform(tag, [0, 1], [10, 0]) }} className="absolute right-6 top-[-8px] flex items-center gap-2 rounded-[14px] bg-white px-3 py-2 text-left text-black shadow-[0_20px_40px_-20px_rgba(0,0,0,0.8)]">
-        <IconTile icon={WarningIcon} tone="coral" size={26} />
-        <span className="text-[12px] font-semibold leading-tight">Risk rising ahead<br /><span className="font-normal text-black/55">Alerting before it escalates</span></span>
+      <motion.div style={{ opacity: tag, y: useTransform(tag, [0, 1], [10, 0]) }} className="absolute right-6 top-[-8px]">
+        <div className="flex animate-[bob_5s_ease-in-out_infinite] items-center gap-2 rounded-[14px] bg-white px-3 py-2 text-left text-black shadow-[0_20px_40px_-20px_rgba(0,0,0,0.8)]">
+          <IconTile icon={WarningIcon} tone="coral" size={26} />
+          <span className="text-[12px] font-semibold leading-tight">Risk rising in ~{mins} min<br /><span className="font-normal text-black/55">Suggesting a safer way now</span></span>
+        </div>
       </motion.div>
     </div>
   );
 }
 
-/** Area safety map: a night street map with risk tinted blocks; the usual route and the safer one draw in with the scroll. */
+/** Real-place navigation map; both routes draw in with the scroll, then the arrow keeps walking the safer one. */
 function RoutesVisual() {
   const ref = useRef<HTMLDivElement>(null);
   const p = useNumber(useSmoothProgress(ref, ["start 85%", "center 45%"]));
+  const t = useClock(ref);
+  const score = Math.min(8.4, p * 9.2);
   return (
     <div ref={ref} className="relative w-full px-4 pb-4 md:px-6 md:pb-6">
       <div className="relative overflow-hidden rounded-[24px] border border-white/[0.06]">
-        <RouteMap p={p} className="block aspect-[16/10] w-full md:aspect-[16/8]" />
+        <NavMap p={p} className="aspect-[4/5] w-full sm:aspect-[16/10] md:aspect-[16/8]" />
         <div className="absolute left-4 top-4 flex flex-wrap gap-2 md:left-6 md:top-6">
-          <span className="flex items-center gap-2 rounded-full bg-black/80 px-3 py-1.5 text-[12px] text-white"><span className="h-2 w-2 rounded-full bg-[#ef5b45]" /> Higher risk area</span>
-          <span className="flex items-center gap-2 rounded-full bg-black/80 px-3 py-1.5 text-[12px] text-white"><span className="h-2 w-2 rounded-full bg-[#5fb3ad]" /> Lower risk area</span>
+          <span className="flex items-center gap-2 rounded-full bg-black/80 px-3 py-1.5 text-[12px] text-white backdrop-blur"><span className="h-2 w-2 rounded-full bg-[#ff5c8a]" /> Direct, through quiet lanes</span>
+          <span className="flex items-center gap-2 rounded-full bg-black/80 px-3 py-1.5 text-[12px] text-white backdrop-blur"><span className="h-2 w-2 rounded-full bg-[#3aa8ff]" /> Safer, along main roads</span>
         </div>
-        <div className="absolute bottom-4 right-4 hidden w-[230px] rounded-[18px] border border-white/10 bg-black/85 p-4 text-left md:block">
-          <p className="caption-5 text-white/50">Area safety</p>
-          <p className="mt-1 font-display text-[30px] font-medium leading-none">8.4<span className="text-[15px] text-white/40"> /10 on this route</span></p>
-          <div className="mt-3 flex gap-1">{Array.from({ length: 10 }, (_, i) => <span key={i} className="h-1.5 flex-1 rounded-full" style={{ background: i < 8 ? "#5fb3ad" : "#2a2a2a" }} />)}</div>
+        <div className="absolute bottom-7 left-3 w-[170px] rounded-[16px] border border-white/10 bg-black/85 p-3 text-left backdrop-blur md:bottom-8 md:left-auto md:right-6 md:w-[240px] md:p-4">
+          <p className="caption-5 text-white/50">Area safety · Connaught Place</p>
+          <p className="mt-1 font-display text-[24px] font-medium leading-none tabular-nums md:text-[30px]">{score.toFixed(1)}<span className="text-[15px] text-white/40"> /10 on this route</span></p>
+          <div className="mt-3 flex gap-1">{Array.from({ length: 10 }, (_, i) => <span key={i} className="h-1.5 flex-1 rounded-full transition-colors duration-500" style={{ background: i < Math.round(score) ? (i === Math.floor(t * 2) % 10 ? "#a9dcff" : "#3aa8ff") : "#2a2a2a" }} />)}</div>
+          <p className="mt-3 hidden text-[11px] text-white/40 md:block">Illustrative score on real streets</p>
         </div>
       </div>
     </div>
   );
 }
 
-/** A collage of journey widgets, each drifting at its own pace. */
+const ISLAND = [
+  { k: "eta", tone: "#7fd3cb", title: "Journey home", meta: "14 min", body: "1.2 km left · shared with Mother and Aisha", bar: 0.62 },
+  { k: "check", tone: "#f0d48f", title: "Check-in due", meta: "in 2 min", body: "Tap the temple to say you are fine", bar: 0.8 },
+  { k: "together", tone: "#a89bff", title: "Travel together", meta: "2 nearby", body: "Riya is heading the same way", bar: 0.4 },
+  { k: "missed", tone: "#ef5b45", title: "Missed check-in", meta: "now", body: "Your circle has your live location", bar: 1 },
+];
+
+/** A phone on the lock screen; the island opens into journey updates one after another. */
 function JourneyVisual() {
+  const ref = useRef<HTMLDivElement>(null);
+  const t = useClock(ref);
+  const cyc = t % 4;
+  const i = Math.floor(t / 4) % ISLAND.length;
+  const open = cyc > 0.5 && cyc < 3.5;
+  const s = ISLAND[i];
   return (
-    <div className="relative mb-0 h-[360px] w-full max-w-[520px]">
-      <Scrub y={60} rotate={-4} className="absolute left-4 top-6 w-[210px]">
-        <div className="rounded-[18px] bg-[#1b1b1b] p-4 text-left">
-          <p className="text-[12px] text-white/50">Live journey</p>
-          <p className="mt-1 font-display text-[26px] font-medium">62% <span className="text-[14px] text-white/40">of the way</span></p>
-          <div className="mt-3 h-1.5 rounded-full bg-[#2a2a2a]"><div className="h-full w-[62%] rounded-full bg-white" /></div>
+    <div ref={ref} className="relative mb-0 flex h-[400px] w-full max-w-[520px] items-end justify-center overflow-hidden">
+      <div className="relative h-[370px] w-[250px] translate-y-6 rounded-[46px] border-[6px] border-[#2a2a2a] bg-black p-1.5 shadow-[0_40px_80px_-30px_rgba(0,0,0,1),inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+        <div className="relative h-full w-full overflow-hidden rounded-[38px]" style={{ background: "conic-gradient(from 210deg at 40% 60%, #b8913f, #2f8f88, #5b45e0, #e2412b, #b8913f)" }}>
+          <div className="absolute inset-0 bg-black/25" />
+          <p className="absolute inset-x-0 top-[120px] text-center font-display text-[56px] font-medium leading-none text-white/90 tabular-nums">21:{String(14 + (Math.floor(t / 4) % 40)).padStart(2, "0")}</p>
+          <motion.div
+            layout
+            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            className="absolute left-1/2 top-2.5 -translate-x-1/2 overflow-hidden bg-black text-left text-white"
+            style={{ width: open ? 226 : 92, height: open ? 140 : 28, borderRadius: open ? 30 : 16 }}
+          >
+            <AnimatePresence mode="wait">
+              {open && (
+                <motion.div key={s.k} initial={{ opacity: 0, filter: "blur(6px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} exit={{ opacity: 0, filter: "blur(6px)" }} transition={{ duration: 0.35 }} className="p-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid h-8 w-8 place-items-center rounded-full" style={{ background: s.tone }}>
+                      {s.k === "together" ? <UsersThreeIcon size={16} weight="bold" color="#111" /> : s.k === "missed" ? <BellRingingIcon size={16} weight="bold" color="#111" /> : s.k === "check" ? <CheckIcon size={16} weight="bold" color="#111" /> : <NavigationArrowIcon size={16} weight="fill" color="#111" />}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{s.title}</span>
+                    <span className="whitespace-nowrap text-[11px] font-medium" style={{ color: s.tone }}>{s.meta}</span>
+                  </div>
+                  <p className="mt-2 truncate text-[11px] text-white/55">{s.body}</p>
+                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+                    <motion.div className="h-full rounded-full" style={{ background: s.tone }} initial={{ width: 0 }} animate={{ width: `${s.bar * 100}%` }} transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }} />
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between">
+                    <Avatars names={["M", "A"]} />
+                    <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px]">Live</span>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
         </div>
-      </Scrub>
-      <Scrub y={100} rotate={3} className="absolute right-4 top-0 w-[230px]">
-        <div className="rounded-[18px] bg-[#1b1b1b] p-4 text-left">
-          <p className="text-[12px] text-white/50">Check-ins</p>
-          <div className="mt-3 flex items-center justify-between">
-            {["21:00", "21:15", "21:30", "21:45"].map((t, i) => (
-              <span key={t} className="flex flex-col items-center gap-1.5">
-                <span className={`grid h-8 w-8 place-items-center rounded-full ${i < 2 ? "bg-white text-black" : i === 2 ? "border-2 border-white text-white" : "bg-[#2a2a2a] text-white/40"}`}>
-                  {i < 2 ? <CheckIcon size={13} weight="bold" /> : <span className="text-[10px]">{i + 1}</span>}
-                </span>
-                <span className="text-[10px] text-white/45">{t}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </Scrub>
-      <Scrub y={140} rotate={-2} className="absolute bottom-24 left-10 w-[250px]">
-        <div className="flex items-center gap-3 rounded-[18px] bg-white p-3 text-left text-black">
-          <IconTile icon={BellRingingIcon} tone="gold" size={36} />
-          <span className="text-[13px] leading-tight"><span className="block font-semibold">Missed check-in</span><span className="text-black/55">Your circle has been told</span></span>
-        </div>
-      </Scrub>
-      <Scrub y={180} rotate={4} className="absolute bottom-6 right-8">
-        <span className="flex items-center gap-3 rounded-full bg-gradient-to-b from-[#8b7bff] to-[#5b45e0] py-2 pl-2 pr-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
-          <Avatars names={["S", "P", "K"]} /><span className="text-[14px] font-medium">Travel together</span>
-        </span>
-      </Scrub>
-      <Scrub y={120} className="absolute bottom-0 left-4">
-        <span className="flex items-center gap-2 rounded-full border border-white/10 bg-[#1a1a1a] py-1.5 pl-1.5 pr-4 text-[13px]"><IconTile icon={MapPinIcon} tone="teal" size={24} /> ETA 21:52</span>
-      </Scrub>
+      </div>
+      <span className="absolute left-2 top-16 hidden animate-[bob_6s_ease-in-out_infinite] items-center gap-2 rounded-full border border-white/10 bg-[#1a1a1a] py-1.5 pl-1.5 pr-4 text-[13px] sm:flex"><IconTile icon={MapPinIcon} tone="teal" size={24} /> ETA 21:52</span>
+      <span className="absolute right-0 top-36 hidden animate-[bob_7s_ease-in-out_infinite_1s] items-center gap-2 rounded-full sm:flex bg-gradient-to-b from-[#8b7bff] to-[#5b45e0] py-1.5 pl-1.5 pr-4 text-[13px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"><Avatars names={["S", "P"]} /> Travel together</span>
     </div>
   );
 }
@@ -140,7 +207,7 @@ export default function Intelligence() {
   const lineRef = useRef<HTMLSpanElement>(null);
   const lp = useSmoothProgress(lineRef, ["start 90%", "end 50%"]);
   return (
-    <section id="intelligence" data-tone="dark" className="relative bg-night text-ivory">
+    <section id="intelligence" data-tone="dark" style={{ ["--sx" as string]: "50%", ["--sy" as string]: "4%" }} className="sheen sheen-line relative bg-night text-ivory">
       <div className="wrap section flex flex-col items-center text-center">
         <Scrub y={120} scale={0.92}>
           <h2 className="font-display text-[clamp(4rem,11vw,10rem)] font-medium leading-[0.9] tracking-[-0.045em]">Intelligence</h2>

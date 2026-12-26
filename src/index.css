@@ -221,3 +221,27 @@
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
 }
+
+/* Soft brushed-silver light for large dark areas. Kept faint on purpose; --sx/--sy place it per section. */
+.sheen { position: relative; isolation: isolate; }
+.sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 32% at var(--sx, 50%) var(--sy, 0%), rgba(226, 230, 238, 0.085), rgba(226, 230, 238, 0.03) 45%, transparent 72%),
+    radial-gradient(30% 24% at calc(100% - var(--sx, 50%)) calc(var(--sy, 0%) + 38%), rgba(200, 206, 216, 0.045), transparent 70%);
+}
+.sheen-line::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 0;
+  height: 1px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(232, 235, 241, 0.28) 35%, rgba(255, 255, 255, 0.45) 50%, rgba(232, 235, 241, 0.28) 65%, transparent);
+}

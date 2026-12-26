@@ -7,7 +7,7 @@ import { EASE, Label, Lines, Reveal } from "./ui";
 export default function FAQ() {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="faq" data-tone="dark" className="section relative z-10 -mt-12 rounded-t-[48px] bg-night text-ivory">
+    <section id="faq" data-tone="dark" style={{ ["--sx" as string]: "25%", ["--sy" as string]: "10%" }} className="sheen section relative z-10 -mt-12 rounded-t-[48px] bg-night text-ivory">
       <div className="wrap grid gap-10 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <Label dark>Questions</Label>

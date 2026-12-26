@@ -2,7 +2,7 @@
  * Data visuals shared by the site and the offline film. Every component is a pure function of a progress
  * number p (0..1) or a time t, so the film can render them frame by frame and the site can drive them from scroll.
  */
-import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useState, type ReactNode, type RefObject } from "react";
 import { useMotionValueEvent, type MotionValue } from "motion/react";
 
 /** Subscribe a component to a motion value as a plain number. */
@@ -272,7 +272,7 @@ const RING = [
 ];
 
 /** Four signals as thin gradient arcs inside a tick dial, with an orbit carrying labels. p draws it in. */
-export function RiskRing({ p, id = "rr", center = "Risk picture" }: { p: number; id?: string; center?: string }) {
+export function RiskRing({ p, id = "rr", center = "Risk picture", active, spin = 0, sub }: { p: number; id?: string; center?: string; active?: number; spin?: number; sub?: string }) {
   const cx = 160, cy = 160;
   const arc = (r: number, a0: number, a1: number) => {
     const s = [cx + r * Math.cos(a0), cy + r * Math.sin(a0)], e = [cx + r * Math.cos(a1), cy + r * Math.sin(a1)];
@@ -290,14 +290,16 @@ export function RiskRing({ p, id = "rr", center = "Risk picture" }: { p: number;
         <path id={`${id}-orbit`} d={`M${cx} ${cy} m -146 0 a 146 146 0 1 1 292 0 a 146 146 0 1 1 -292 0`} />
       </defs>
       {/* orbit with labels and node dots */}
+      <g transform={`rotate(${spin} ${cx} ${cy})`}>
       <circle cx={cx} cy={cy} r={146} fill="none" stroke="#262626" />
       {RING.map((r, i) => {
         const a = -Math.PI / 2 + (i + 0.5) * (Math.PI / 2);
         return <circle key={r.label} cx={cx + 146 * Math.cos(a)} cy={cy + 146 * Math.sin(a)} r={3.5} fill="#0f0f0f" stroke="#7a7a7a" strokeWidth={1.4} />;
       })}
       <text fontSize={11.5} fill="#8d8d8d" letterSpacing={1.2} fontFamily="Geist Variable, sans-serif">
-        {RING.map((r, i) => <textPath key={r.label} href={`#${id}-orbit`} startOffset={`${3 + i * 25}%`}>{r.label}</textPath>)}
+        {RING.map((r, i) => <textPath key={r.label} href={`#${id}-orbit`} startOffset={`${3 + i * 25}%`} fill={active === i ? "#ffffff" : undefined}>{r.label}</textPath>)}
       </text>
+      </g>
       {/* tick dial */}
       {Array.from({ length: ticks }, (_, k) => {
         const a = -Math.PI / 2 + (k / ticks) * Math.PI * 2;
@@ -312,13 +314,15 @@ export function RiskRing({ p, id = "rr", center = "Risk picture" }: { p: number;
         const span = Math.PI / 2 - gap * 2;
         const k = ease(win(p, 0.1 + i * 0.12, 0.55 + i * 0.12));
         if (k <= 0) return null;
-        return <path key={r.label} d={arc(104, a0, a0 + span * k)} stroke={`url(#${id}${i})`} strokeWidth={12} strokeLinecap="round" fill="none" />;
+        const on = active === undefined || active === i;
+        return <path key={r.label} d={arc(104, a0, a0 + span * k)} stroke={`url(#${id}${i})`} strokeWidth={on ? 14 : 10} strokeLinecap="round" fill="none" opacity={on ? 1 : 0.32} style={{ transition: "opacity .6s, stroke-width .6s" }} />;
       })}
       <circle cx={cx} cy={cy} r={84} fill="none" stroke="#1f1f1f" />
       <circle cx={cx} cy={cy} r={66} fill="none" stroke="#1a1a1a" strokeDasharray="2 5" />
       <g transform={`translate(${cx} ${cy})`}>
-        <rect x={-62} y={-22} width={124} height={44} rx={22} fill="#1a1a1a" stroke="rgba(255,255,255,0.1)" />
-        <text y={6} textAnchor="middle" fontSize={15} fontWeight={600} fill="#fff" fontFamily="Geist Variable, sans-serif">{center}</text>
+        <rect x={-66} y={sub ? -30 : -22} width={132} height={sub ? 60 : 44} rx={sub ? 24 : 22} fill="#1a1a1a" stroke="rgba(255,255,255,0.1)" />
+        <text y={sub ? -2 : 6} textAnchor="middle" fontSize={15} fontWeight={600} fill="#fff" fontFamily="Geist Variable, sans-serif">{center}</text>
+        {sub && <text y={18} textAnchor="middle" fontSize={11.5} fill="#9a9a9a" fontFamily="Geist Variable, sans-serif">{sub}</text>}
       </g>
     </svg>
   );
@@ -351,4 +355,28 @@ export function useTween(on: boolean, ms = 1600, delay = 0) {
     return () => cancelAnimationFrame(raf);
   }, [on, ms, delay]);
   return v;
+}
+
+/** Seconds since the element came into view; frozen while it is off screen so idle loops cost nothing. */
+export function useClock(ref: RefObject<Element | null>) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0, on = false, last = 0, acc = 0;
+    const tick = (now: number) => {
+      if (!on) return;
+      acc += Math.max(0, Math.min(0.05, (now - last) / 1000));
+      last = now;
+      setT(acc);
+      raf = requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !on) { on = true; last = performance.now(); raf = requestAnimationFrame(tick); }
+      else if (!e.isIntersecting) { on = false; cancelAnimationFrame(raf); }
+    });
+    io.observe(el);
+    return () => { on = false; cancelAnimationFrame(raf); io.disconnect(); };
+  }, [ref]);
+  return t;
 }

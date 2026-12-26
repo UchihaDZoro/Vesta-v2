@@ -65,7 +65,7 @@ export default function Contact() {
   }
 
   return (
-    <section id="contact" data-tone="dark" className="section bg-night text-ivory">
+    <section id="contact" data-tone="dark" style={{ ["--sx" as string]: "60%", ["--sy" as string]: "8%" }} className="sheen sheen-line section bg-night text-ivory">
       <div className="wrap">
       <div className="relative grid gap-10 overflow-hidden rounded-[40px] border border-white/[0.06] bg-gradient-to-br from-[#1a1a1a] to-[#101010] p-6 md:p-12 lg:grid-cols-12 lg:p-16">
         <div className="flex flex-col justify-center lg:col-span-5">
