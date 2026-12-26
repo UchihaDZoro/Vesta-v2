@@ -1,67 +1,5 @@
-import { ReactNode, useEffect, useRef, useState } from "react";
-import {
-  AnimatePresence, motion, useAnimationFrame, useInView, useMotionValue, useReducedMotion, useScroll, useSpring,
-  useTransform, useVelocity,
-} from "motion/react";
-import { EASE } from "./ui";
-
-const SHAPES = {
-  up: ["inset(100% 0% 0% 0% round 28px)", "inset(0% 0% 0% 0% round 28px)"],
-  down: ["inset(0% 0% 100% 0% round 28px)", "inset(0% 0% 0% 0% round 28px)"],
-  left: ["inset(0% 100% 0% 0% round 28px)", "inset(0% 0% 0% 0% round 28px)"],
-  circle: ["circle(0% at 50% 50%)", "circle(75% at 50% 50%)"],
-  diamond: ["polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%)", "polygon(50% -60%, 160% 50%, 50% 160%, -60% 50%)"],
-  blinds: ["inset(48% 0% 48% 0% round 28px)", "inset(0% 0% 0% 0% round 28px)"],
-} as const;
-
-/** Reveals its content through an animated clip-path when scrolled into view. */
-export function ClipReveal({ children, shape = "up", delay = 0, duration = 1.4, className = "" }: {
-  children: ReactNode; shape?: keyof typeof SHAPES; delay?: number; duration?: number; className?: string;
-}) {
-  const [from, to] = SHAPES[shape];
-  return (
-    <motion.div
-      className={className}
-      initial={{ clipPath: from }}
-      whileInView={{ clipPath: to }}
-      viewport={{ once: true, margin: "0px 0px -15% 0px" }}
-      transition={{ duration, ease: EASE, delay }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-/** Image that is revealed by a clip-path and settles from a slight zoom. */
-export function RevealImage({ src, alt, className = "", imgClass = "", shape = "up", delay = 0, width, height }: {
-  src: string; alt: string; className?: string; imgClass?: string; shape?: keyof typeof SHAPES; delay?: number; width?: number; height?: number;
-}) {
-  return (
-    <ClipReveal shape={shape} delay={delay} className={`overflow-hidden ${className}`}>
-      <motion.img
-        src={src} alt={alt} loading="lazy" width={width} height={height}
-        initial={{ scale: 1.25 }} whileInView={{ scale: 1 }} viewport={{ once: true }}
-        transition={{ duration: 1.8, ease: EASE, delay }}
-        className={`h-full w-full object-cover ${imgClass}`}
-      />
-    </ClipReveal>
-  );
-}
-
-/** Dark section that rises over the previous one like a sheet, with rounded corners easing to square. */
-export function Sheet({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 20%"] });
-  const scale = useTransform(scrollYProgress, [0, 1], [0.92, 1]);
-  const radius = useTransform(scrollYProgress, [0, 1], [56, 0]);
-  return (
-    <section ref={ref} id={id} className="relative">
-      <motion.div style={{ scale, borderTopLeftRadius: radius, borderTopRightRadius: radius }} className={`origin-top overflow-hidden ${className}`}>
-        {children}
-      </motion.div>
-    </section>
-  );
-}
+import { forwardRef, useEffect, useRef } from "react";
+import { useInView, useReducedMotion, useScroll } from "motion/react";
 
 type P = { x: number; y: number; hx: number; hy: number; vx: number; vy: number; sx: number; sy: number; c: string; s: number };
 
@@ -69,7 +7,7 @@ type P = { x: number; y: number; hx: number; hy: number; vx: number; vy: number;
  * Text drawn from thousands of particles. They gather from dust when the canvas enters view,
  * scatter away from the pointer, and disintegrate again as the section scrolls out.
  */
-const GOLD_DUST = ["#e2c784", "#f0dba0", "#b8913f", "#fbf8f1"];
+export const GOLD_DUST = ["#e2c784", "#f0dba0", "#b8913f", "#fbf8f1"];
 
 export function ParticleText({ text, className = "", font = "600 180px 'Geist Variable', sans-serif", colors = GOLD_DUST, density = 3 }: {
   text: string; className?: string; font?: string; colors?: string[]; density?: number;
@@ -172,125 +110,29 @@ export function ParticleText({ text, className = "", font = "600 180px 'Geist Va
 }
 
 /** Slowly drifting gold dust on a canvas, for dark backgrounds. */
-export function Dust({ className = "", count = 70 }: { className?: string; count?: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (reduce) return;
-    const cv = ref.current!; const ctx = cv.getContext("2d")!;
-    let raf = 0, w = 0, h = 0;
-    const dots = Array.from({ length: count }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.4, v: Math.random() * 0.00025 + 0.00008, p: Math.random() * 6 }));
-    const size = () => { w = cv.clientWidth; h = cv.clientHeight; cv.width = w; cv.height = h; };
-    size(); window.addEventListener("resize", size);
-    let on = false;
-    const io = new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) raf = requestAnimationFrame(t); });
-    io.observe(cv);
-    const t = (time: number) => {
-      if (!on) return;
-      ctx.clearRect(0, 0, w, h);
-      for (const d of dots) {
-        d.y -= d.v; if (d.y < -0.02) d.y = 1.02;
-        const a = 0.25 + 0.35 * Math.sin(time / 900 + d.p);
-        ctx.beginPath(); ctx.arc(d.x * w + Math.sin(time / 2000 + d.p) * 8, d.y * h, d.r, 0, 7);
-        ctx.fillStyle = `rgba(226,199,132,${a})`; ctx.fill();
-      }
-      raf = requestAnimationFrame(t);
-    };
-    return () => { io.disconnect(); on = false; cancelAnimationFrame(raf); window.removeEventListener("resize", size); };
-  }, [count, reduce]);
-  return <canvas ref={ref} aria-hidden className={`pointer-events-none ${className}`} />;
-}
 
-/* ------------------------------------------------------------------ */
-/* Kinetic typography                                                  */
-/* ------------------------------------------------------------------ */
+/** Colours for the build agents, all from the logo. */
+export const AGENT_COLORS = { ink: "#12283a", teal: "#1f6b68", coral: "#ef5b45", gold: "#b8913f" } as const;
 
-/** Cycles through words; each letter flips over on its own hinge, staggered, like a split-flap board. */
-export function FlipText({ words, className = "", interval = 2600, start = true }: {
-  words: string[]; className?: string; interval?: number; start?: boolean;
-}) {
-  const [i, setI] = useState(0);
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (!start || reduce) return;
-    const id = window.setInterval(() => setI((n) => (n + 1) % words.length), interval);
-    return () => window.clearInterval(id);
-  }, [start, reduce, interval, words.length]);
-  const word = words[i];
-  return (
-    <span className={`relative inline-grid [perspective:900px] ${className}`} aria-live="off">
-      <span className="sr-only">{words[0]}</span>
-      <AnimatePresence initial={false}>
-        <motion.span key={word} aria-hidden className="col-start-1 row-start-1 inline-flex whitespace-nowrap [transform-style:preserve-3d]"
-          initial="in" animate="show" exit="out">
-          {word.split("").map((ch, k) => (
-            <motion.span
-              key={k}
-              className="inline-block origin-[50%_60%] [backface-visibility:hidden]"
-              variants={{
-                in: { rotateX: -100, y: "0.35em", opacity: 0, filter: "blur(6px)" },
-                show: { rotateX: 0, y: "0em", opacity: 1, filter: "blur(0px)", transition: { duration: 0.75, ease: [0.22, 1, 0.36, 1], delay: 0.34 + k * 0.04 } },
-                out: { rotateX: 100, y: "-0.35em", opacity: 0, filter: "blur(6px)", transition: { duration: 0.32, ease: [0.55, 0, 0.75, 0], delay: k * 0.02 } },
-              }}
-            >
-              {ch === " " ? "\u00a0" : ch}
-            </motion.span>
-          ))}
-        </motion.span>
-      </AnimatePresence>
-    </span>
-  );
-}
-
-const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>+*#";
-
-/** Decodes text from random glyphs when it scrolls into view. */
-export function Scramble({ text, className = "", speed = 28 }: { text: string; className?: string; speed?: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "0px 0px -8% 0px" });
-  const reduce = useReducedMotion();
-  const [out, setOut] = useState(text);
-  useEffect(() => {
-    if (!inView || reduce) { setOut(text); return; }
-    let frame = 0;
-    const total = text.length + 10;
-    const id = window.setInterval(() => {
-      frame++;
-      setOut(text.split("").map((c, k) => (c === " " || k < frame - 10 ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join(""));
-      if (frame >= total) { window.clearInterval(id); setOut(text); }
-    }, speed);
-    return () => window.clearInterval(id);
-  }, [inView, reduce, text, speed]);
-  return <span ref={ref} className={className} aria-label={text}><span aria-hidden>{out}</span></span>;
-}
-
-/** Endless row that speeds up and leans with scroll velocity, and reverses with scroll direction. */
-export function VelocityMarquee({ children, base = 40, className = "" }: { children: ReactNode; base?: number; className?: string }) {
-  const x = useMotionValue(0);
-  const { scrollY } = useScroll();
-  const vel = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 });
-  const boost = useTransform(vel, [-2000, 0, 2000], [-5, 0, 5], { clamp: false });
-  const skew = useTransform(vel, [-2500, 0, 2500], [8, 0, -8]);
-  const dir = useRef(1);
-  const row = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const box = useRef<HTMLDivElement>(null);
-  const inView = useInView(box);
-  useAnimationFrame((_, delta) => {
-    if (reduce || !inView || !row.current) return;
-    const b = boost.get();
-    if (b < 0) dir.current = -1; else if (b > 0) dir.current = 1;
-    const half = row.current.scrollWidth / 2;
-    let v = x.get() - dir.current * (base / 1000) * delta * (1 + Math.abs(b));
-    if (v <= -half) v += half; if (v > 0) v -= half;
-    x.set(v);
-  });
-  return (
-    <div ref={box} className={`overflow-hidden ${className}`}>
-      <motion.div ref={row} style={{ x, skewX: skew }} className="flex w-max will-change-transform">
-        <div className="flex shrink-0">{children}</div>
-        <div className="flex shrink-0" aria-hidden>{children}</div>
-      </motion.div>
-    </div>
-  );
-}
+/**
+ * A collaborator style cursor with a name tag, used by the build agents.
+ * Positioned by its parent through transforms only.
+ */
+export const AgentCursor = forwardRef<HTMLDivElement, { name: string; color: string; className?: string }>(
+  function AgentCursor({ name, color, className = "" }, ref) {
+    return (
+      <div ref={ref} aria-hidden className={`pointer-events-none absolute left-0 top-0 z-30 will-change-transform ${className}`}>
+        <svg width="20" height="22" viewBox="0 0 20 22" className="block drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
+          <path d="M2 1.5 L2 18 L6.6 13.9 L9.6 20.4 L12.7 19 L9.8 12.6 L16 12.4 Z" fill={color} stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+        </svg>
+        <span
+          data-tag
+          className="caption-5 ml-4 -mt-1 inline-block whitespace-nowrap rounded-md px-2 py-0.5 font-medium text-white"
+          style={{ background: color }}
+        >
+          {name}
+        </span>
+      </div>
+    );
+  },
+);

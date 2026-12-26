@@ -1,42 +1,39 @@
-import { ArrowUp, Linkedin, Mail } from "lucide-react";
+import { ArrowUpIcon } from "@phosphor-icons/react";
 import { COMPANY, NAV } from "../data/content";
 import { Wordmark } from "./Navbar";
-import { ParticleText } from "./fx";
 
 export default function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-night text-ivory">
-      <div aria-hidden className="hairline" />
-      <div className="container-x py-16">
-        <div className="grid gap-12 md:grid-cols-[1.4fr_1fr_1fr]">
-          <div>
-            <Wordmark light />
-            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-ivory/60">
+    <footer data-tone="dark" className="snap-end border-t border-white/10 bg-night py-12 text-ivory" style={{ scrollSnapAlign: "end" }}>
+      <div className="wrap">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-5">
+            <Wordmark dark />
+            <p className="body-6 mt-4 max-w-[360px] text-ivory/50">
               AI smart glasses for women's safety. Designed and engineered in India by {COMPANY.legal}.
             </p>
           </div>
-          <nav aria-label="Footer">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-gold-light/80">Explore</p>
-            <ul className="mt-4 grid grid-cols-2 gap-y-2.5 text-[15px] text-ivory/70">
-              {NAV.map((n) => <li key={n.href}><a href={n.href} className="hover:text-gold-light">{n.label}</a></li>)}
+          <nav aria-label="Footer" className="md:col-span-4">
+            <p className="caption-3 text-ivory/40">Explore</p>
+            <ul className="mt-4 grid grid-cols-2 gap-2">
+              {NAV.map((n) => (
+                <li key={n.href}><a href={n.href} className="body-6 text-ivory/70 transition-colors duration-300 hover:text-ivory">{n.label}</a></li>
+              ))}
             </ul>
           </nav>
-          <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-gold-light/80">Contact</p>
-            <ul className="mt-4 space-y-2.5 text-[15px] text-ivory/70">
-              <li><a href={`mailto:${COMPANY.email}`} className="inline-flex items-center gap-2 hover:text-gold-light"><Mail size={15} /> {COMPANY.email}</a></li>
-              <li><a href={COMPANY.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-gold-light"><Linkedin size={15} /> LinkedIn</a></li>
+          <div className="md:col-span-3">
+            <p className="caption-3 text-ivory/40">Contact</p>
+            <ul className="mt-4 flex flex-col gap-2">
+              <li><a href={`mailto:${COMPANY.email}`} className="body-6 text-ivory/70 transition-colors duration-300 hover:text-ivory">{COMPANY.email}</a></li>
+              <li><a href={COMPANY.linkedin} target="_blank" rel="noopener noreferrer" className="body-6 text-ivory/70 transition-colors duration-300 hover:text-ivory">LinkedIn</a></li>
             </ul>
           </div>
         </div>
-      </div>
-      <div className="container-x">
-        <ParticleText text="VESTA" density={5} font="600 300px 'Geist Variable', sans-serif" className="h-[22vw] max-h-[300px] w-full cursor-crosshair" />
-      </div>
-      <div className="border-t border-white/10">
-        <div className="container-x flex flex-wrap items-center justify-between gap-4 py-6 text-[13px] text-ivory/45">
-          <p>© {new Date().getFullYear()} {COMPANY.legal}. All rights reserved.</p>
-          <a href="#top" className="inline-flex items-center gap-2 hover:text-gold-light">Back to top <ArrowUp size={14} /></a>
+        <div className="mt-12 flex items-center justify-between border-t border-white/10 pt-6">
+          <p className="caption-5 text-ivory/40">© {new Date().getFullYear()} {COMPANY.legal}. All rights reserved.</p>
+          <a href="#top" className="caption-5 flex items-center gap-2 text-ivory/60 transition-colors duration-300 hover:text-ivory">
+            Back to top <ArrowUpIcon size={12} />
+          </a>
         </div>
       </div>
     </footer>

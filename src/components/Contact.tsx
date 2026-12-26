@@ -1,27 +1,31 @@
 import { FormEvent, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Check, Linkedin, Loader2, Mail } from "lucide-react";
+import { ArrowUpRightIcon, CheckIcon, EnvelopeSimpleIcon, LinkedinLogoIcon } from "@phosphor-icons/react";
 import { CATEGORIES, COMPANY } from "../data/content";
-import { EASE, Eyebrow, PulseLine, Reveal, SplitHeading } from "./ui";
-import { Dust, Sheet } from "./fx";
+import { EASE, Label, Lines, Reveal } from "./ui";
 
 type State = "idle" | "sending" | "sent" | "error";
+type Errors = Partial<Record<"name" | "email" | "message", string>>;
 
-function Field({ label, name, type = "text", required = false, textarea = false, autoComplete }: {
-  label: string; name: string; type?: string; required?: boolean; textarea?: boolean; autoComplete?: string;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function Field({ label, name, type = "text", optional = false, textarea = false, autoComplete, error }: {
+  label: string; name: string; type?: string; optional?: boolean; textarea?: boolean; autoComplete?: string; error?: string;
 }) {
-  const cls = "peer w-full rounded-2xl border border-white/12 bg-white/[0.04] px-4 pb-3 pt-7 text-[15px] text-ivory placeholder-transparent outline-none transition-colors focus:border-gold-light/70 focus:bg-white/[0.07]";
+  const id = `f-${name}`;
+  const cls = `body-3 w-full rounded-lg border bg-white/[0.04] px-3 py-2 text-ivory outline-none transition-colors duration-300 placeholder:text-ivory/30 focus:border-gold-light ${error ? "border-coral" : "border-white/15"}`;
   return (
-    <label className="relative block">
+    <div>
+      <label htmlFor={id} className="title-4 mb-2 block text-ivory/70">
+        {label} {optional && <span className="text-ivory/40">(optional)</span>}
+      </label>
       {textarea ? (
-        <textarea name={name} required={required} rows={5} placeholder={label} maxLength={4000} className={`${cls} resize-none`} />
+        <textarea id={id} name={name} rows={4} maxLength={4000} aria-invalid={!!error} aria-describedby={error ? `${id}-e` : undefined} className={`${cls} resize-none`} />
       ) : (
-        <input name={name} type={type} required={required} placeholder={label} autoComplete={autoComplete} maxLength={200} className={cls} />
+        <input id={id} name={name} type={type} autoComplete={autoComplete} maxLength={200} aria-invalid={!!error} aria-describedby={error ? `${id}-e` : undefined} className={cls} />
       )}
-      <span className="pointer-events-none absolute left-4 top-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ivory/50 transition-all peer-placeholder-shown:top-[18px] peer-placeholder-shown:text-[15px] peer-placeholder-shown:font-medium peer-placeholder-shown:normal-case peer-placeholder-shown:tracking-normal peer-focus:top-2.5 peer-focus:text-[11px] peer-focus:font-semibold peer-focus:uppercase peer-focus:tracking-[0.14em] peer-focus:text-gold-light">
-        {label}{required ? "" : " (optional)"}
-      </span>
-    </label>
+      {error && <p id={`${id}-e`} className="caption-5 mt-1 text-[#ffb4a6]">{error}</p>}
+    </div>
   );
 }
 
@@ -29,11 +33,19 @@ export default function Contact() {
   const [cat, setCat] = useState<string>(CATEGORIES[0]);
   const [state, setState] = useState<State>("idle");
   const [err, setErr] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const d = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const next: Errors = {};
+    if (!d.name?.trim()) next.name = "Please enter your name.";
+    if (!EMAIL.test(d.email?.trim() ?? "")) next.email = "Please enter a valid email address.";
+    if (!d.message?.trim()) next.message = "Please write a short message.";
+    setErrors(next);
+    if (Object.keys(next).length) return;
+
     setState("sending");
     setErr("");
     try {
@@ -43,101 +55,94 @@ export default function Contact() {
         body: JSON.stringify({ ...d, category: cat }),
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || "Something went wrong. Please try again.");
+      if (!res.ok) throw new Error(j.error || "Your message could not be sent.");
       setState("sent");
       form.reset();
     } catch (x) {
-      setErr(x instanceof Error ? x.message : "Something went wrong. Please try again.");
+      setErr(x instanceof Error ? x.message : "Your message could not be sent.");
       setState("error");
     }
   }
 
   return (
-    <Sheet id="contact" className="grain relative isolate bg-night py-28 text-ivory md:py-40">
-      <Dust className="absolute inset-0 -z-10 h-full w-full" />
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(50%_60%_at_0%_100%,rgba(31,107,104,0.45),transparent_70%),radial-gradient(40%_50%_at_100%_0%,rgba(184,145,63,0.2),transparent_70%)]" />
-      <div className="container-x grid gap-16 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
-        <div>
-          <Eyebrow light>Get in touch</Eyebrow>
-          <SplitHeading text="Help us make safety *something you wear.*" className="display mt-6 text-[clamp(42px,5.4vw,78px)] text-ivory" />
+    <section id="contact" data-tone="dark" className="panel bg-night text-ivory">
+      <div className="wrap grid gap-10 lg:grid-cols-12">
+        <div className="flex flex-col justify-center lg:col-span-5">
+          <Label dark>Contact</Label>
+          <Lines lines={["Help us make safety", "something you wear."]} className="heading-2 mt-4" lineClass="tone-dark" />
           <Reveal delay={0.1}>
-            <p className="mt-6 max-w-md text-[17px] leading-relaxed text-ivory/70">
-              We are talking with investors, institutions and pilot partners. Tell us a little about yourself and a
+            <p className="body-3 mt-4 max-w-[480px] text-ivory/60">
+              We are speaking with investors, institutions and pilot partners. Tell us a little about yourself and a
               founder will reply personally.
             </p>
-            <PulseLine className="mt-10 w-full max-w-md" width={460} />
-            <div className="mt-10 space-y-6">
-              <a href={`mailto:${COMPANY.email}`} className="group flex items-center gap-4 rounded-2xl p-2 -m-2 transition-colors hover:bg-white/5">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-white/5 text-gold-light ring-1 ring-white/10"><Mail size={18} /></span>
-                <span>
-                  <span className="block text-[12px] font-semibold uppercase tracking-[0.16em] text-ivory/50">Email</span>
-                  <span className="text-[16px] text-ivory group-hover:text-gold-light">{COMPANY.email}</span>
-                </span>
+            <div className="mt-8 flex flex-col gap-2">
+              <a href={`mailto:${COMPANY.email}`} className="group flex w-fit items-center gap-3 rounded-lg py-2 pr-3 transition-colors duration-300 hover:text-gold-light">
+                <EnvelopeSimpleIcon size={20} className="text-gold-light" />
+                <span className="body-2">{COMPANY.email}</span>
               </a>
-              <a href={COMPANY.linkedin} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-4 rounded-2xl p-2 -m-2 transition-colors hover:bg-white/5">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-white/5 text-gold-light ring-1 ring-white/10"><Linkedin size={18} /></span>
-                <span>
-                  <span className="block text-[12px] font-semibold uppercase tracking-[0.16em] text-ivory/50">LinkedIn</span>
-                  <span className="text-[16px] text-ivory group-hover:text-gold-light">VESTA Wearables</span>
-                </span>
+              <a href={COMPANY.linkedin} target="_blank" rel="noopener noreferrer" className="group flex w-fit items-center gap-3 rounded-lg py-2 pr-3 transition-colors duration-300 hover:text-gold-light">
+                <LinkedinLogoIcon size={20} className="text-gold-light" />
+                <span className="body-2">VESTA Wearables on LinkedIn</span>
               </a>
             </div>
           </Reveal>
         </div>
 
-        <Reveal delay={0.1}>
-          <div className="glass-dark ring-gold relative overflow-hidden rounded-[32px] p-6 md:p-10">
+        <Reveal delay={0.1} className="lg:col-span-7">
+          <div className="surface-dark rounded-2xl p-6 md:p-8">
             <AnimatePresence mode="wait">
               {state === "sent" ? (
-                <motion.div key="ok" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: EASE }} className="grid min-h-[480px] place-items-center text-center" role="status">
+                <motion.div key="ok" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="grid min-h-[400px] place-items-center text-center" role="status">
                   <div>
-                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 200, damping: 14, delay: 0.1 }} className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gold-light text-ink">
-                      <Check size={34} strokeWidth={2.4} />
-                    </motion.div>
-                    <h3 className="display mt-8 text-5xl">Thank you.</h3>
-                    <p className="mx-auto mt-3 max-w-sm text-ivory/70">Your message is with the founders. Expect a personal reply soon.</p>
-                    <button onClick={() => setState("idle")} className="mt-8 text-[14px] font-semibold text-gold-light underline underline-offset-4">Send another message</button>
+                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-gold-light text-night"><CheckIcon size={22} weight="bold" /></span>
+                    <h3 className="heading-5 mt-6">Message sent to the founders</h3>
+                    <p className="body-3 mx-auto mt-2 max-w-[360px] text-ivory/60">You will get a personal reply at the address you gave us.</p>
+                    <button onClick={() => setState("idle")} className="btn button-sm btn-quiet mt-6 !text-gold-light">Send another message</button>
                   </div>
                 </motion.div>
               ) : (
-                <motion.form key="form" onSubmit={submit} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4" noValidate={false}>
+                <motion.form key="form" onSubmit={submit} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col gap-4">
                   <fieldset>
-                    <legend className="mb-3 text-[12px] font-semibold uppercase tracking-[0.16em] text-ivory/50">I am reaching out as</legend>
+                    <legend className="title-4 mb-2 text-ivory/70">I am reaching out as</legend>
                     <div className="flex flex-wrap gap-2">
                       {CATEGORIES.map((c) => (
-                        <button type="button" key={c} onClick={() => setCat(c)} aria-pressed={cat === c}
-                          className={`relative rounded-full px-4 py-2 text-[14px] font-semibold transition-colors ${cat === c ? "text-ink" : "text-ivory/70 ring-1 ring-white/15 hover:text-ivory"}`}>
-                          {cat === c && <motion.span layoutId="cat-pill" className="absolute inset-0 rounded-full bg-gold-light" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
-                          <span className="relative">{c}</span>
+                        <button
+                          type="button"
+                          key={c}
+                          onClick={() => setCat(c)}
+                          aria-pressed={cat === c}
+                          className={`button-sm rounded-lg border px-3 py-1 transition-colors duration-300 ${cat === c ? "border-gold-light bg-gold-light text-night" : "border-white/15 text-ivory/70 hover:text-ivory"}`}
+                        >
+                          {c}
                         </button>
                       ))}
                     </div>
                   </fieldset>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Full name" name="name" required autoComplete="name" />
-                    <Field label="Email" name="email" type="email" required autoComplete="email" />
+                    <Field label="Full name" name="name" autoComplete="name" error={errors.name} />
+                    <Field label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
                   </div>
-                  <Field label="Organisation" name="organization" autoComplete="organization" />
-                  <Field label="Message" name="message" required textarea />
+                  <Field label="Organisation" name="organization" autoComplete="organization" optional />
+                  <Field label="Message" name="message" textarea error={errors.message} />
                   {/* spam trap: hidden from people, filled by bots */}
                   <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
-                  <AnimatePresence>
-                    {state === "error" && (
-                      <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} role="alert" className="rounded-xl bg-coral/10 px-4 py-3 text-[14px] text-[#ffb4a6] ring-1 ring-coral/30">
-                        {err} You can also email us at {COMPANY.email}.
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
-                  <button type="submit" disabled={state === "sending"} className="btn mt-2 w-full justify-center bg-gold-light text-ink hover:bg-[#ecd59a] disabled:opacity-70">
-                    {state === "sending" ? <><Loader2 size={17} className="animate-spin" /> Sending</> : <>Send message <ArrowUpRight size={17} /></>}
-                  </button>
-                  <p className="text-center text-[12px] text-ivory/40">We only use your details to reply to you.</p>
+                  {state === "error" && (
+                    <p role="alert" className="body-6 rounded-lg border border-coral/40 px-3 py-2 text-[#ffb4a6]">
+                      {err} Please try again, or email us at {COMPANY.email}.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <p className="caption-5 text-ivory/40">We only use your details to reply to you.</p>
+                    <button type="submit" disabled={state === "sending"} className="btn btn-lg btn-light button-md disabled:opacity-60">
+                      {state === "sending" ? "Sending" : "Send message"} <ArrowUpRightIcon size={16} weight="bold" />
+                    </button>
+                  </div>
                 </motion.form>
               )}
             </AnimatePresence>
           </div>
         </Reveal>
       </div>
-    </Sheet>
+    </section>
   );
 }

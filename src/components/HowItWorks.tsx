@@ -1,100 +1,118 @@
-import { useRef, useState } from "react";
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { Bluetooth, MapPin, Mic } from "lucide-react";
+import { motion } from "motion/react";
+import { BellRingingIcon, MapPinIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { STEPS } from "../data/content";
-import { EASE, Eyebrow, Reveal, SplitHeading } from "./ui";
+import { EASE, Label, Lines, Reveal } from "./ui";
 
-const CHIPS = [
-  { icon: Bluetooth, text: "Alert received from glasses" },
-  { icon: MapPin, text: "Live location shared" },
-  { icon: Mic, text: "Recording audio" },
-];
-
-function Phone({ step }: { step: number }) {
-  const reduce = useReducedMotion();
+/** Step 1: the SOS button on the temple is pressed and sends out a ring. */
+function PressVisual() {
   return (
-    <div className="relative mx-auto w-[280px] md:w-[300px]">
-      {/* radiating signal */}
-      {!reduce && (
-        <div aria-hidden className="absolute left-1/2 top-[36%] -z-10 -translate-x-1/2 -translate-y-1/2">
-          {[0, 1, 2].map((k) => (
-            <motion.span
-              key={k}
-              className="absolute left-1/2 top-1/2 block h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-coral/40"
-              initial={{ scale: 0.6, opacity: 0 }}
-              animate={{ scale: 2, opacity: [0, 0.6, 0] }}
-              transition={{ duration: 3.6, repeat: Infinity, delay: k * 1.2, ease: "easeOut" }}
-            />
-          ))}
-        </div>
-      )}
-      <div className="relative rounded-[46px] bg-ink p-[10px] shadow-[0_50px_80px_-30px_rgba(18,40,58,0.55),inset_0_0_0_1.5px_rgba(226,199,132,0.45)]">
-        <div className="overflow-hidden rounded-[36px] bg-[#0d2228]">
-          <img src="/media/app-home.webp" alt="The VESTA companion app home screen with the Trigger SOS button" width={600} height={1185} loading="lazy" className="block w-full" />
-        </div>
-        <span aria-hidden className="absolute left-1/2 top-[18px] h-[22px] w-[86px] -translate-x-1/2 rounded-full bg-ink" />
+    <div className="relative grid h-full place-items-center">
+      <div className="relative h-5 w-56 rounded-full bg-ink">
+        <span className="absolute right-12 top-1/2 -translate-y-1/2">
+          <span className="absolute -inset-2 rounded-full border border-coral [animation:ripple_2.4s_cubic-bezier(0.22,1,0.36,1)_infinite]" />
+          <span className="absolute -inset-2 rounded-full border border-coral [animation:ripple_2.4s_cubic-bezier(0.22,1,0.36,1)_0.8s_infinite]" />
+          <span className="relative block h-3 w-6 rounded-sm bg-coral [animation:press_2.4s_cubic-bezier(0.22,1,0.36,1)_infinite]" />
+        </span>
+        <span className="absolute left-6 top-1/2 h-1 w-16 -translate-y-1/2 rounded-full bg-gold/70" />
       </div>
-      <div className="absolute -right-4 top-[16%] space-y-2.5 sm:-right-20 xl:-right-28">
-        {CHIPS.map((c, k) => (
-          <motion.div
-            key={c.text}
-            initial={false}
-            animate={{ opacity: step >= k ? 1 : 0, x: step >= k ? 0 : 24, scale: step >= k ? 1 : 0.95 }}
-            transition={{ duration: 0.6, ease: EASE }}
-            className="flex items-center gap-2.5 rounded-2xl bg-white/90 px-3.5 py-2.5 text-[13px] font-semibold text-ink shadow-[0_16px_30px_-16px_rgba(18,40,58,0.45)] ring-1 ring-line backdrop-blur"
-          >
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-coral/10 text-coral"><c.icon size={14} /></span>
-            {c.text}
-          </motion.div>
+      <p className="caption-3 absolute bottom-4 left-4 text-mute">Temple, SOS button</p>
+    </div>
+  );
+}
+
+/** Step 2: alerts arrive on the phone, one after another. */
+function AlertVisual() {
+  const rows = [
+    { icon: BellRingingIcon, t: "SOS alert sent", d: "Just now" },
+    { icon: MapPinIcon, t: "Live location shared", d: "Updating" },
+    { icon: UsersThreeIcon, t: "Trusted contacts notified", d: "Delivered" },
+  ];
+  return (
+    <div className="flex h-full flex-col justify-center gap-2 p-4">
+      {rows.map((r, i) => (
+        <div
+          key={r.t}
+          className="flex items-center gap-3 rounded-lg border border-line bg-white px-3 py-2 opacity-0"
+          style={{ animation: `notif 6s cubic-bezier(0.22,1,0.36,1) ${i * 0.5}s infinite` }}
+        >
+          <r.icon size={16} className={i === 0 ? "text-coral" : "text-teal"} weight="fill" />
+          <span className="body-6 flex-1 text-ink">{r.t}</span>
+          <span className="caption-5 text-mute">{r.d}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Step 3: audio is recorded as evidence. */
+function RecordVisual() {
+  const bars = Array.from({ length: 28 }, (_, i) => i);
+  return (
+    <div className="flex h-full flex-col justify-center gap-4 p-4">
+      <div className="flex items-center gap-2">
+        <span className="h-2 w-2 rounded-full bg-coral [animation:blink_1.2s_ease-in-out_infinite]" />
+        <span className="font-mono text-xs text-ink">REC</span>
+        <span className="caption-5 ml-auto text-mute">Saved with time and place</span>
+      </div>
+      <div className="flex h-16 items-center gap-1">
+        {bars.map((i) => (
+          <span
+            key={i}
+            className="h-full flex-1 origin-center rounded-full bg-ink/80"
+            style={{ animation: `wave ${0.9 + ((i * 7) % 5) * 0.18}s ease-in-out ${(i % 6) * 0.09}s infinite` }}
+          />
         ))}
       </div>
     </div>
   );
 }
 
-export default function HowItWorks() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState(0);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 70%", "end 60%"] });
-  const line = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
-  useMotionValueEvent(scrollYProgress, "change", (v) => setStep(v < 0.3 ? 0 : v < 0.62 ? 1 : 2));
+const VISUALS = [PressVisual, AlertVisual, RecordVisual];
 
+export default function HowItWorks() {
   return (
-    <section id="how" className="relative overflow-x-clip bg-paper py-28 md:py-40">
-      <div aria-hidden className="hairline absolute inset-x-0 top-0" />
-      <div className="container-x">
-        <div className="max-w-3xl">
-          <Eyebrow>How it works</Eyebrow>
-          <SplitHeading text="From danger to help, *in one press.*" className="display mt-6 text-[clamp(44px,6vw,84px)] text-ink" />
+    <section id="how" className="panel bg-ivory">
+      <div className="wrap">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
+          <div className="lg:col-span-7">
+            <Label>How it works</Label>
+            <Lines lines={["From one press", "to help on the way."]} className="heading-2 mt-4 text-ink" />
+          </div>
+          <Reveal delay={0.1} className="lg:col-span-5">
+            <p className="body-3 max-w-[520px] text-ink-soft">
+              The glasses pair with the VESTA app on the wearer's phone, so an alert goes straight to the people you trust.
+            </p>
+          </Reveal>
         </div>
 
-        <div ref={ref} className="mt-16 grid items-center gap-16 md:mt-24 lg:grid-cols-[1.1fr_1fr]">
-          <ol className="relative space-y-6 pl-10 md:pl-14">
-            <span aria-hidden className="absolute left-[15px] top-3 bottom-3 w-px bg-line md:left-[19px]" />
-            <motion.span aria-hidden style={{ height: line }} className="absolute left-[15px] top-3 w-px bg-gradient-to-b from-gold via-coral to-coral md:left-[19px]" />
+        <div className="relative mt-12 md:mt-16">
+          <motion.div
+            aria-hidden
+            className="absolute left-0 right-0 top-3 hidden h-px origin-left bg-line md:block"
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, amount: 0.5 }}
+            transition={{ duration: 1.2, ease: EASE }}
+          />
+          <ol className="grid gap-6 md:grid-cols-3">
             {STEPS.map((s, k) => {
-              const on = step >= k;
+              const V = VISUALS[k];
               return (
-                <Reveal as="li" key={s.n} delay={k * 0.08} className="relative">
-                  <span
-                    className={`absolute -left-10 top-1 grid h-8 w-8 place-items-center rounded-full text-[11px] font-bold transition-all duration-700 md:-left-14 md:h-10 md:w-10 ${
-                      on ? "bg-ink text-gold-light shadow-[0_0_0_6px_rgba(226,199,132,0.25)]" : "bg-ivory text-mute ring-1 ring-line"
-                    }`}
-                  >
-                    {s.n}
-                  </span>
-                  <div className={`rounded-3xl p-6 transition-all duration-700 md:p-8 ${step === k ? "glass ring-gold" : ""}`}>
-                    <h3 className={`display text-3xl transition-colors duration-700 md:text-4xl ${on ? "text-ink" : "text-mute"}`}>{s.title}</h3>
-                    <p className="mt-3 max-w-md text-[16px] leading-relaxed text-ink-soft">{s.body}</p>
+                <Reveal as="li" key={s.n} delay={0.15 + k * 0.12} className="relative">
+                  <span className="relative z-10 inline-block bg-ivory pr-3 font-mono text-sm text-gold-deep">{s.n}</span>
+                  <div className="surface mt-4 overflow-hidden rounded-2xl">
+                    <div className="h-44 bg-paper">
+                      <V />
+                    </div>
+                    <div className="p-6">
+                      <h3 className="heading-6 text-ink">{s.title}</h3>
+                      <p className="body-6 mt-2 text-ink-soft">{s.body}</p>
+                    </div>
                   </div>
                 </Reveal>
               );
             })}
           </ol>
-          <Reveal delay={0.1} className="lg:sticky lg:top-28">
-            <Phone step={step} />
-            <p className="mt-8 text-center text-[13px] text-mute">The VESTA companion app, working with our bench prototype today.</p>
-          </Reveal>
         </div>
       </div>
     </section>

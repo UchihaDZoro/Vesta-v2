@@ -11,7 +11,7 @@ function Preloader({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     let raf = 0;
     const start = performance.now();
-    const minMs = 1900;
+    const minMs = 1400;
     let loaded = document.readyState === "complete";
     const onLoad = () => { loaded = true; };
     window.addEventListener("load", onLoad);
@@ -34,17 +34,17 @@ function Preloader({ onDone }: { onDone: () => void }) {
       aria-hidden
     >
       <div className="relative grid place-items-center">
-        <svg width="190" height="190" viewBox="0 0 190 190" className="absolute">
+        <svg width="150" height="150" viewBox="0 0 190 190" className="absolute">
           <circle cx="95" cy="95" r="88" fill="none" stroke="#e6dcc8" strokeWidth="1" />
           <motion.circle cx="95" cy="95" r="88" fill="none" stroke="#b8913f" strokeWidth="1.6" strokeLinecap="round"
             style={{ rotate: -90, transformOrigin: "95px 95px" }} initial={{ pathLength: 0 }} animate={{ pathLength: n / 100 }} transition={{ duration: 0.2 }} />
         </svg>
-        <motion.img src="/media/logo.webp" alt="" width={140} height={140} className="h-[140px] w-[140px] rounded-full"
-          initial={{ opacity: 0, scale: 0.85, filter: "blur(10px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} transition={{ duration: 1.2, ease: EASE }} />
+        <motion.img src="/media/logo.webp" alt="" width={140} height={140} className="h-[112px] w-[112px] rounded-full"
+          initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.2, ease: EASE }} />
       </div>
-      <div className="absolute bottom-10 left-0 right-0 flex items-end justify-between px-8 md:px-12">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.3em] text-gold-deep">Vesta Technologies</p>
-        <p className="display text-[56px] tabular-nums leading-none text-ink md:text-[88px]">{n}<span className="text-gold">%</span></p>
+      <div className="absolute bottom-8 left-0 right-0 flex items-end justify-between px-6 md:px-10">
+        <p className="caption-3 text-gold-deep">Vesta Technologies</p>
+        <p className="font-mono text-sm tabular-nums text-ink">{String(n).padStart(3, "\u2007")}%</p>
       </div>
     </motion.div>
   );

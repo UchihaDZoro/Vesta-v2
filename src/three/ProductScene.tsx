@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import Stage from "./Stage";
 import GlassesModel from "./GlassesModel";
-import { ANCHORS, FOCUS_PART } from "./shared";
+import { ANCHORS, FOCUS_PART, fitDistance } from "./shared";
 
 const DONE = { get: () => 1 };
 const MODEL_OFFSET = new THREE.Vector3(0, 0.5, 6.5);
@@ -20,6 +20,11 @@ function Turntable({ focus, xray, simple, labelRef }: { focus: string; xray: boo
     if (!d.on) { d.ox = THREE.MathUtils.damp(d.ox, 0, 1.6, dt); d.oy = THREE.MathUtils.damp(d.oy, 0, 1.6, dt); }
     g.rotation.y = THREE.MathUtils.damp(g.rotation.y, ry + d.oy + Math.sin(state.clock.elapsedTime * 0.5) * 0.06, 3.5, dt);
     g.rotation.x = THREE.MathUtils.damp(g.rotation.x, rx + 0.12 + d.ox, 3.5, dt);
+    const cam = state.camera as THREE.PerspectiveCamera;
+    const z = fitDistance(19, 12, cam.fov, state.size.width / state.size.height);
+    cam.position.z = THREE.MathUtils.damp(cam.position.z, z, 4, dt);
+    cam.position.y = z * 0.12;
+    cam.lookAt(0, 0, 0);
     const el = labelRef.current;
     if (el) {
       v.set(...ANCHORS[focus].pos).add(MODEL_OFFSET);
@@ -52,15 +57,14 @@ export default function ProductScene({ focus, xray, simple, label }: { focus: st
   const labelRef = useRef<HTMLDivElement>(null);
   return (
     <div className="absolute inset-0">
-      <Stage className="absolute inset-0" camera={[0, 4, 31]} fov={28} shadowY={-4}>
+      <Stage className="absolute inset-0" camera={[0, 4, 40]} fov={26} shadowY={-4}>
         <Turntable focus={focus} xray={xray} simple={simple} labelRef={labelRef} />
       </Stage>
       <div ref={labelRef} className="pointer-events-none absolute left-0 top-0 hidden opacity-0 transition-opacity duration-500 sm:block" aria-hidden>
-        <div key={label} className="animate-[fadeUp_.5s_ease-out] whitespace-nowrap rounded-full border border-white/70 bg-white/85 px-3.5 py-1.5 text-[12px] font-semibold text-ink shadow-[0_12px_30px_-12px_rgba(18,40,58,0.5)] backdrop-blur-md">
-          <span className="mr-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-coral align-middle" />
-          {label}
+        <div key={label} className="caption-5 animate-[fadeUp_.5s_cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap rounded-md bg-ink px-2 py-1 font-medium text-ivory">
+                    {label}
         </div>
-        <div className="mx-auto h-5 w-px bg-gradient-to-b from-ink/50 to-transparent" />
+        <div className="mx-auto h-4 w-px bg-ink/60" />
       </div>
     </div>
   );

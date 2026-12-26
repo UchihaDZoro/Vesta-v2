@@ -17,15 +17,15 @@ export const NAV = [
 ];
 
 export const MARQUEE = [
-  "One-press SOS",
+  "One press SOS",
   "Fall and impact detection",
   "Live location to trusted contacts",
   "Audio evidence capture",
   "Discreet camera",
   "Voice assistant",
   "Haptic alerts",
-  "Open-ear audio",
-  "USB-C charging",
+  "Open ear audio",
+  "Type C charging",
   "Designed in India",
 ];
 
@@ -48,7 +48,7 @@ export type Feature = {
 export const FEATURES: Feature[] = [
   {
     id: "sos",
-    title: "One-press SOS",
+    title: "One press SOS",
     body: "A dedicated button on the temple. One press alerts trusted contacts with live location and starts recording, without reaching for a phone.",
     at: [33, 104],
   },
@@ -103,14 +103,14 @@ export const STEPS = [
 ];
 
 export const SPECS = [
-  { k: "Processor", v: "ESP32-S3 with Wi-Fi and Bluetooth LE 5" },
-  { k: "Sensing", v: "6-axis motion sensor, ambient light sensor" },
-  { k: "Audio", v: "2 microphones, 2 open-ear speakers" },
-  { k: "Camera", v: "Front-facing, at the bridge" },
-  { k: "Feedback", v: "2 haptic motors" },
-  { k: "Controls", v: "SOS, power and assistant, volume up and down" },
-  { k: "Power", v: "250 mAh Li-Po, USB-C charging, fuel gauge" },
-  { k: "Battery life", v: "3 to 5 days standby, 2 to 4 h audio (estimated)" },
+  { k: "Processor", v: "ESP32 S3 with WiFi and Bluetooth LE 5" },
+  { k: "Sensing", v: "Six axis motion sensor and ambient light sensor" },
+  { k: "Audio", v: "Two microphones and two open ear speakers" },
+  { k: "Camera", v: "Front facing, at the bridge" },
+  { k: "Feedback", v: "Two haptic motors" },
+  { k: "Controls", v: "SOS, power, assistant and volume" },
+  { k: "Power", v: "250 mAh LiPo cell, Type C charging, fuel gauge" },
+  { k: "Battery life", v: "3 to 5 days standby, 2 to 4 hours of audio (estimate)" },
 ];
 
 export type Phase = { title: string; body: string; status: "done" | "now" | "next" };
@@ -128,14 +128,14 @@ export const PHASES: Phase[] = [
 export const TEAM = [
   {
     name: "Nancy Srivastava",
-    role: "Co-founder, Director and CEO",
+    role: "Cofounder, Director and CEO",
     photo: "/media/team-nancy.webp",
     bio: "Leads strategy, partnerships and operations, and the vision for who VESTA serves and how it reaches them.",
     linkedin: "https://www.linkedin.com/in/nancy-srivastava-2k05/",
   },
   {
     name: "Gulamgaush Pathan",
-    role: "Co-founder, Director and CTO",
+    role: "Cofounder, Director and CTO",
     photo: "/media/team-gulamgaush.webp",
     bio: "Leads hardware, firmware and the app, from the bench prototype to the custom electronics inside the frame.",
     linkedin: "https://www.linkedin.com/in/gulamgaush-pathan/",

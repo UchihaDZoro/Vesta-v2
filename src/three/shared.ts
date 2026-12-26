@@ -33,3 +33,14 @@ export function useSimpleGraphics() {
   }, []);
   return simple;
 }
+
+/**
+ * Camera distance that fits a box of `w` by `h` world units inside the view,
+ * for a perspective camera with vertical field of view `fovDeg` and the given aspect ratio.
+ */
+export function fitDistance(w: number, h: number, fovDeg: number, aspect: number) {
+  const v = (fovDeg * Math.PI) / 180;
+  const hz = h / 2 / Math.tan(v / 2);
+  const wz = w / 2 / (Math.tan(v / 2) * aspect);
+  return Math.max(hz, wz);
+}

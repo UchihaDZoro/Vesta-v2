@@ -122,6 +122,26 @@ export const BUILD: { id: PartId; at: number; from: [number, number, number]; sp
   { id: "pulse", at: 0.84, from: [0, 0, 0], spin: [0, 0, 0] },
 ];
 const SPAN = 0.1;
+export const BUILD_SPAN = SPAN;
+
+import { TX as _TX, TY as _TY } from "./shared";
+/** A representative point on each part, in model space, for pointing at it. */
+const PART_ANCHOR: Record<PartId, [number, number, number]> = {
+  mainBoard: [_TX, _TY, -5], powerBoard: [-_TX, _TY, -3.6], battery: [-_TX, _TY, -8.2], speakers: [_TX, _TY, -10.2],
+  haptics: [_TX, _TY, -8.8], camera: [0, 0.42, 0.8], frame: [-3.6, 0.6, 0.4], lenses: [3.05, -1.55, 0.2],
+  temples: [-_TX, _TY, -6.4], controls: [_TX + 0.3, _TY + 0.1, -2.6], pulse: [-3.6, 0.42, 0.53],
+};
+
+/** Where a part is right now (model space, including the model offset), and how far along its flight is. */
+export function partPosition(id: PartId, p: number, out: THREE.Vector3) {
+  const step = BUILD.find((b) => b.id === id)!;
+  const t = THREE.MathUtils.clamp((p - step.at) / SPAN, 0, 1);
+  const e = 1 - Math.pow(1 - t, 3);
+  const s = 0.6 + 0.4 * e;
+  const a = PART_ANCHOR[id];
+  out.set(a[0] * s + step.from[0] * (1 - e), a[1] * s + step.from[1] * (1 - e) + 0.5, a[2] * s + step.from[2] * (1 - e) + 6.5);
+  return t;
+}
 /** Large parts are not tinted when highlighted; the label is enough. */
 const BIG = new Set<PartId>(["frame", "lenses", "temples"]);
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
