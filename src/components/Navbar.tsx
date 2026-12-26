@@ -1,150 +1,118 @@
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
-import { ArrowUpRightIcon } from "@phosphor-icons/react";
-import { NAV } from "../data/content";
-import { EASE } from "./ui";
-import { lockScroll } from "./SmoothScroll";
-
-export function Wordmark({ dark = true }: { dark?: boolean }) {
-  return (
-    <a href="#top" className="flex shrink-0 items-center gap-2" aria-label="VESTA home">
-      <img src="/media/logo.webp" alt="" width={32} height={32} className="h-8 w-8 rounded-full" />
-      <span className={`font-display text-[15px] font-medium tracking-[0.28em] ${dark ? "text-ivory" : "text-ink"}`}>VESTA</span>
-    </a>
-  );
-}
-
-/** Two lines that turn into a cross. */
-function Toggle({ open }: { open: boolean }) {
-  const line = "absolute left-0 h-[1.5px] w-5 rounded-full bg-current";
-  return (
-    <span className="relative block h-3.5 w-5" aria-hidden>
-      <motion.span className={line} style={{ top: 2 }} animate={open ? { y: 4, rotate: 45 } : { y: 0, rotate: 0 }} transition={{ duration: 0.5, ease: EASE }} />
-      <motion.span className={line} style={{ top: 10 }} animate={open ? { y: -4, rotate: -45 } : { y: 0, rotate: 0 }} transition={{ duration: 0.5, ease: EASE }} />
-    </span>
-  );
-}
+import React, { useState, useEffect } from "react";
+import VestaLogo from "./VestaLogo";
+import { Menu, X } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
 
 export default function Navbar() {
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState("top");
-  const [compact, setCompact] = useState(false);
-  const [hover, setHover] = useState(false);
-  const last = useRef(0);
-  const { scrollY } = useScroll();
-
-  // the bar folds its links away while reading down, and opens again on the way back up
-  useMotionValueEvent(scrollY, "change", (y) => {
-    const dy = y - last.current;
-    if (Math.abs(dy) > 4) setCompact(y > 140 && dy > 0);
-    last.current = y;
-  });
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const els = Array.from(document.querySelectorAll<HTMLElement>("main section[id]"));
-    const obs = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && setActive((e.target as HTMLElement).id)),
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    els.forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
+    const handleScroll = () => {
+      if (window.scrollY > 50) {
+        setIsScrolled(true);
+      } else {
+        setIsScrolled(false);
+      }
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  useEffect(() => {
-    lockScroll(open);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  const navLinks = [
+    { name: "About Us", href: "#about" },
+    { name: "Products", href: "#products" },
+    { name: "Mission", href: "#mission" },
+    { name: "FAQ", href: "#faq" },
+    { name: "Contact", href: "#contact" },
+  ];
 
-  const folded = compact && !hover;
+  const handleLinkClick = (href: string) => {
+    setMobileMenuOpen(false);
+    const element = document.querySelector(href);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   return (
     <>
-      <header className="fixed inset-x-0 top-3 z-50 flex justify-center px-3 md:top-4">
-        <motion.nav
-          layout
-          transition={{ layout: { duration: 0.6, ease: EASE } }}
-          aria-label="Main"
-          onMouseEnter={() => setHover(true)}
-          onMouseLeave={() => setHover(false)}
-          className="glass flex items-center rounded-full !bg-[#141414]/75 py-1.5 pl-3 pr-1.5 text-ivory max-lg:w-full max-lg:justify-between"
-        >
-          <motion.div layout="position"><Wordmark /></motion.div>
-          <AnimatePresence initial={false}>
-            {!folded && (
-              <motion.ul
-                key="links"
-                className="hidden items-center overflow-hidden lg:flex"
-                initial={{ width: 0, opacity: 0 }}
-                animate={{ width: "auto", opacity: 1 }}
-                exit={{ width: 0, opacity: 0 }}
-                transition={{ duration: 0.6, ease: EASE }}
+      <header
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+          isScrolled
+            ? "bg-white/80 backdrop-blur-md border-b border-[#EBE9E2]/80 py-4 shadow-sm"
+            : "bg-transparent py-5"
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 flex items-center justify-between">
+          {/* Logo Brand Links */}
+          <a href="#" className="flex items-center gap-1 focus:outline-none">
+            <VestaLogo size={42} showText={true} />
+          </a>
+
+          {/* Desktop Links Group */}
+          <nav className="hidden md:flex items-center gap-8">
+            {navLinks.map((link) => (
+              <button
+                key={link.name}
+                onClick={() => handleLinkClick(link.href)}
+                className="text-sm font-semibold text-neutral-600 hover:text-neutral-900 transition-colors cursor-pointer relative py-1 focus:outline-none"
               >
-                <li className="w-6" aria-hidden />
-                {NAV.map((n) => {
-                  const on = active === n.href.slice(1);
-                  return (
-                    <li key={n.href}>
-                      <a
-                        href={n.href}
-                        aria-current={on ? "true" : undefined}
-                        className={`title-4 relative block whitespace-nowrap rounded-full px-3 py-2 transition-colors duration-300 ${on ? "text-ivory" : "text-ivory/55 hover:text-ivory"}`}
-                      >
-                        {on && <motion.span layoutId="nav-on" className="absolute inset-0 -z-10 rounded-full bg-white/10" transition={{ duration: 0.5, ease: EASE }} />}
-                        {n.label}
-                      </a>
-                    </li>
-                  );
-                })}
-              </motion.ul>
-            )}
-          </AnimatePresence>
-          <motion.a layout="position" href="#contact" className="btn btn-gold button-sm ml-3 hidden sm:inline-flex">
-            Investor enquiry <ArrowUpRightIcon size={14} weight="bold" />
-          </motion.a>
+                {link.name}
+                {/* Subtle active underlines under links */}
+                <span className="absolute bottom-0 left-0 w-0 h-[1.5px] bg-brand-gold transition-all duration-300 hover:w-full" />
+              </button>
+            ))}
+          </nav>
+
+          {/* Right Action CTA Button */}
+          <div className="hidden md:flex items-center">
+            <button
+              onClick={() => handleLinkClick("#contact")}
+              className="px-5 py-2.5 rounded-lg text-xs font-bold tracking-wider uppercase text-[#0A0A0A] bg-brand-gold hover:bg-brand-gold-light transition-all duration-300 shadow-[0_4px_20px_rgba(212,166,74,0.15)] hover:shadow-[0_4px_28px_rgba(212,166,74,0.3)] hover:-translate-y-0.5 cursor-pointer"
+            >
+              Get in Touch
+            </button>
+          </div>
+
+          {/* Mobile Menu Hamburger Button */}
           <button
-            className="grid h-10 w-10 place-items-center rounded-full lg:hidden"
-            onClick={() => setOpen((o) => !o)}
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="md:hidden p-2 text-neutral-800 hover:text-brand-gold transition-colors focus:outline-none cursor-pointer"
+            aria-label="Toggle menu"
           >
-            <Toggle open={open} />
+            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
-        </motion.nav>
+        </div>
       </header>
 
+      {/* Mobile Backdrop & Drawer */}
       <AnimatePresence>
-        {open && (
+        {mobileMenuOpen && (
           <motion.div
-            className="fixed inset-0 z-40 flex flex-col bg-night/90 px-6 pb-8 pt-24 backdrop-blur-2xl lg:hidden"
-            initial={{ clipPath: "circle(0% at 92% 4%)" }}
-            animate={{ clipPath: "circle(150% at 92% 4%)" }}
-            exit={{ clipPath: "circle(0% at 92% 4%)" }}
-            transition={{ duration: 0.7, ease: EASE }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            className="fixed inset-x-0 top-0 pt-24 pb-8 px-6 bg-[#FCFAF7]/95 backdrop-blur-xl border-b border-[#EBE9E2] z-40 md:hidden flex flex-col gap-6 shadow-md"
           >
-            <ul className="flex flex-col">
-              {NAV.map((n, i) => (
-                <motion.li key={n.href} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + Math.min(i * 0.05, 0.35), duration: 0.5, ease: EASE }}>
-                  <a href={n.href} onClick={() => setOpen(false)} className="heading-3 block border-b border-white/10 py-3 text-ivory">
-                    {n.label}
-                  </a>
-                </motion.li>
+            <div className="flex flex-col gap-4">
+              {navLinks.map((link) => (
+                <button
+                  key={link.name}
+                  onClick={() => handleLinkClick(link.href)}
+                  className="text-left text-lg font-medium text-neutral-700 hover:text-brand-gold py-2 border-b border-neutral-100 cursor-pointer focus:outline-none"
+                >
+                  {link.name}
+                </button>
               ))}
-            </ul>
-            <motion.a
-              href="#contact"
-              onClick={() => setOpen(false)}
-              className="btn btn-lg btn-gold button-md mt-auto w-full"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5, duration: 0.5, ease: EASE }}
+            </div>
+            <button
+              onClick={() => handleLinkClick("#contact")}
+              className="w-full py-3.5 rounded-lg text-sm font-bold tracking-widest uppercase text-[#0A0A0A] bg-gradient-to-r from-brand-teal to-brand-gold hover:opacity-90 transition-all duration-300 shadow-[0_4px_20px_rgba(212,166,74,0.1) ] cursor-pointer"
             >
-              Investor enquiry <ArrowUpRightIcon size={16} weight="bold" />
-            </motion.a>
+              Get in Touch
+            </button>
           </motion.div>
         )}
       </AnimatePresence>

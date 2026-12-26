@@ -32,7 +32,9 @@ async function startServer() {
       if (!email || typeof email !== "string" || !email.trim()) {
         return res.status(400).json({ error: "Email address is a required field." });
       }
-      if (req.body.website) return res.json({ success: true }); // honeypot
+      if (!organization || typeof organization !== "string" || !organization.trim()) {
+        return res.status(400).json({ error: "Organization is a required field." });
+      }
       if (!message || typeof message !== "string" || !message.trim()) {
         return res.status(400).json({ error: "Message details are required." });
       }
@@ -54,9 +56,7 @@ async function startServer() {
         companyEmails = `${companyEmails},pathangulam203@gmail.com`;
       }
 
-      const inquiryCategory = String(category || "General").replace(/[\r\n]+/g, " ").slice(0, 40);
-      const safeName = String(name).replace(/[\r\n"]+/g, " ").slice(0, 120);
-      const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+      const inquiryCategory = category || "General Inquiry";
 
       console.log(`[Contact Form] Submission received:
 - Name: ${name}
@@ -75,10 +75,10 @@ async function startServer() {
         });
 
         const mailOptions = {
-          from: `"${safeName} via VESTA website" <${user}>`,
+          from: `"${name} via Vesta OS" <${user}>`,
           to: companyEmails,
           replyTo: email,
-          subject: `[VESTA website] ${inquiryCategory} enquiry from ${safeName}`,
+          subject: `[Vesta OS Inquiry] New ${inquiryCategory} from ${name}`,
           text: `You have received a new dynamic form submission:
 
 Category: ${inquiryCategory}
@@ -98,25 +98,25 @@ ${message}
               <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
                 <tr style="background-color: #FFFFFF;">
                   <td style="padding: 10px; font-weight: bold; border-bottom: 1px solid #EBE9E2; width: 140px;">Category</td>
-                  <td style="padding: 10px; border-bottom: 1px solid #EBE9E2; color: #D4A64A; font-weight: bold;">${esc(inquiryCategory)}</td>
+                  <td style="padding: 10px; border-bottom: 1px solid #EBE9E2; color: #D4A64A; font-weight: bold;">${inquiryCategory}</td>
                 </tr>
                 <tr>
                   <td style="padding: 10px; font-weight: bold; border-bottom: 1px solid #EBE9E2;">Full Name</td>
-                  <td style="padding: 10px; border-bottom: 1px solid #EBE9E2;">${esc(name)}</td>
+                  <td style="padding: 10px; border-bottom: 1px solid #EBE9E2;">${name}</td>
                 </tr>
                 <tr style="background-color: #FFFFFF;">
                   <td style="padding: 10px; font-weight: bold; border-bottom: 1px solid #EBE9E2;">Email Address</td>
-                  <td style="padding: 10px; border-bottom: 1px solid #EBE9E2;"><a href="mailto:${esc(email)}" style="color: #0F8B8D;">${esc(email)}</a></td>
+                  <td style="padding: 10px; border-bottom: 1px solid #EBE9E2;"><a href="mailto:${email}" style="color: #0F8B8D;">${email}</a></td>
                 </tr>
                 <tr>
                   <td style="padding: 10px; font-weight: bold; border-bottom: 1px solid #EBE9E2;">Organization</td>
-                  <td style="padding: 10px; border-bottom: 1px solid #EBE9E2;">${esc(organization)}</td>
+                  <td style="padding: 10px; border-bottom: 1px solid #EBE9E2;">${organization}</td>
                 </tr>
               </table>
 
               <div style="background-color: #FFFFFF; padding: 15px; border-radius: 8px; border: 1px solid #EBE9E2; margin-top: 20px;">
                 <h4 style="margin: 0 0 10px 0; color: #18181B; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">Message Details</h4>
-                <p style="margin: 0; font-size: 14px; color: #4B5563; line-height: 1.6; white-space: pre-line;">${esc(message)}</p>
+                <p style="margin: 0; font-size: 14px; color: #4B5563; line-height: 1.6; white-space: pre-line;">${message}</p>
               </div>
 
               <p style="font-size: 11px; color: #9CA3AF; margin-top: 30px; text-align: center; border-top: 1px solid #EBE9E2; padding-top: 15px;">
