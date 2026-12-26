@@ -4,7 +4,6 @@ import { BluetoothIcon, CheckIcon, HandTapIcon, HeartbeatIcon, MapPinIcon, Micro
 import { STEPS } from "../data/content";
 import { ScrollWords } from "./ui";
 import { Avatars, IconTile } from "./elements";
-import { SCROLL_SPRING } from "./motion";
 import { AreaChart, RiskRing, useNumber, waveHeights } from "./viz";
 import NavMap from "./NavMap";
 
@@ -147,7 +146,7 @@ function Wheel({ f }: { f: MotionValue<number> }) {
       })}
       {/* step dots */}
       <div className="absolute bottom-8 left-1/2 flex -translate-x-1/2 gap-2">
-        {SCREENS.map((_, i) => <span key={i} className="h-1.5 rounded-full bg-white transition-all duration-500" style={{ width: Math.round(v) === i ? 28 : 6, opacity: Math.round(v) === i ? 0.9 : 0.25 }} />)}
+        {SCREENS.map((_, i) => <span key={i} className="h-1.5 rounded-full bg-white " style={{ width: 6 + 22 * Math.max(0, 1 - Math.abs(v - i)), opacity: 0.25 + 0.65 * Math.max(0, 1 - Math.abs(v - i)) }} />)}
       </div>
     </div>
   );
@@ -166,14 +165,9 @@ function Block({ f, i, children }: { f: MotionValue<number>; i: number; children
 export default function HowItWorks() {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const p = useSpring(scrollYProgress, SCROLL_SPRING);
-  // continuous position, then eased so the wheel holds on each screen and turns between them
-  const raw = useTransform(p, (v) => Math.min(STEPS.length - 1, Math.max(0, v * STEPS.length - 0.35)));
-  const f = useTransform(raw, (v) => {
-    const i = Math.floor(v), fr = v - i;
-    const k = Math.min(1, Math.max(0, (fr - 0.2) / 0.6));
-    return Math.min(STEPS.length - 1, i + k * k * (3 - 2 * k));
-  });
+  const p = useSpring(scrollYProgress, { stiffness: 70, damping: 24, mass: 0.6 });
+  // one continuous turn across the pinned scroll: no holds, so the wheel glides with the page
+  const f = useTransform(p, (v) => Math.min(1, Math.max(0, (v - 0.06) / 0.88)) * (STEPS.length - 1));
   const colY = useTransform(f, (v) => `calc(${-v} * var(--block))`);
 
   return (

@@ -137,24 +137,24 @@ export default function Hero() {
   const [paused, setPaused] = useState(false);
   const { w, h } = useViewport();
   const mobile = w < 768;
-  // the landscape film is cropped on squarish or tall screens, so those get the portrait cut with centred text
-  const tall = mobile || w / h < 1.25;
+  // on screens narrower than the film (phones, squarish windows) the window stays 16:9 so nothing is cropped
+  const box = w / h < 1.6;
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const p = useSpring(scrollYProgress, SCROLL_SPRING);
 
   const w0 = mobile ? w * 0.92 : Math.min(w * 0.54, 980);
-  const h0 = mobile ? w0 * 1.05 : (w0 * 9) / 16;
-  const top0 = mobile ? h * 0.66 : h * 0.61;
+  const h0 = (w0 * 9) / 16;
+  const top0 = mobile ? h * 0.7 : h * 0.61;
   const y0 = top0 + h0 / 2 - h / 2;
-  const hEnd = h;
+  const hEnd = box ? Math.min(h, (w * 0.94 * 9) / 16) : h;
 
   const end = reduce ? 0.01 : 0.6;
-  const fw = useTransform(p, [0, end], [w0, w]);
+  const fw = useTransform(p, [0, end], [w0, box ? w * 0.94 : w]);
   const fh = useTransform(p, [0, end], [h0, hEnd]);
   const fy = useTransform(p, [0, end], [y0, 0]);
   const tilt = useTransform(p, [0, end * 0.8], [reduce ? 0 : 28, 0]);
-  const radius = useTransform(p, [0, end], [26, 0]);
+  const radius = useTransform(p, [0, end], [26, box ? 20 : 0]);
   const headY = useTransform(p, [0, 0.3], [0, -h * 0.25]);
   const headO = useTransform(p, [0, 0.2], [1, 0]);
   const capO = useTransform(p, [end * 0.8, end], [0, 1]);
@@ -208,11 +208,10 @@ export default function Hero() {
             transition={{ duration: 1.4, ease: EASE, delay: 0.3 }}
           >
             <video
-              key={tall ? "p" : "l"}
               ref={video}
               className="absolute inset-0 h-full w-full object-cover"
-              src={tall ? "/media/vesta-film-portrait.mp4" : "/media/vesta-film.mp4"}
-              poster={tall ? "/media/vesta-film-portrait.webp" : "/media/vesta-film.webp"}
+              src="/media/vesta-film.mp4"
+              poster="/media/vesta-film.webp"
               autoPlay
               muted
               loop

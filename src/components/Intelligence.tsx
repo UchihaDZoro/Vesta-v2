@@ -121,28 +121,81 @@ function PredictiveVisual() {
   );
 }
 
-/** Real-place navigation map; both routes draw in with the scroll, then the arrow keeps walking the safer one. */
-function RoutesVisual() {
+const FACTORS = [
+  { l: "Street lighting", d: "Lit", s: "Patchy" },
+  { l: "Open shops", d: "12 open", s: "3 open" },
+  { l: "Footfall now", d: "Busy", s: "Quiet" },
+  { l: "Reported incidents", d: "None", s: "2 this month" },
+];
+
+/**
+ * Wide card for safer routes: copy and a live comparison on the left, the real-place map on the right.
+ * The map tilts flat as it scrolls in, then drifts slowly while the arrow walks the safer route.
+ */
+function RoutesCard({ title, body }: { title: string; body: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const p = useNumber(useSmoothProgress(ref, ["start 85%", "center 45%"]));
+  const sp = useSmoothProgress(ref, ["start 90%", "center 50%"]);
+  const p = useNumber(sp);
   const t = useClock(ref);
   const score = Math.min(8.4, p * 9.2);
+  const on = Math.floor(t / 2.2) % FACTORS.length;
+  const tilt = (1 - p) * 34;
+  const drift = Math.sin(t * 0.18);
+  const bar = (v: number, c: string) => (
+    <span className="relative block h-1.5 overflow-hidden rounded-full bg-white/[0.07]"><span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${v * Math.min(1, p * 1.15) * 100}%`, background: c }} /></span>
+  );
   return (
-    <div ref={ref} className="relative w-full px-4 pb-4 md:px-6 md:pb-6">
-      <div className="relative overflow-hidden rounded-[24px] border border-white/[0.06]">
-        <NavMap p={p} className="aspect-[4/5] w-full sm:aspect-[16/10] md:aspect-[16/8]" />
-        <div className="absolute left-4 top-4 flex flex-wrap gap-2 md:left-6 md:top-6">
-          <span className="flex items-center gap-2 rounded-full bg-black/80 px-3 py-1.5 text-[12px] text-white backdrop-blur"><span className="h-2 w-2 rounded-full bg-[#ff5c8a]" /> Direct, through quiet lanes</span>
-          <span className="flex items-center gap-2 rounded-full bg-black/80 px-3 py-1.5 text-[12px] text-white backdrop-blur"><span className="h-2 w-2 rounded-full bg-[#3aa8ff]" /> Safer, along main roads</span>
-        </div>
-        <div className="absolute bottom-7 left-3 w-[170px] rounded-[16px] border border-white/10 bg-black/85 p-3 text-left backdrop-blur md:bottom-8 md:left-auto md:right-6 md:w-[240px] md:p-4">
-          <p className="caption-5 text-white/50">Area safety · Connaught Place</p>
-          <p className="mt-1 font-display text-[24px] font-medium leading-none tabular-nums md:text-[30px]">{score.toFixed(1)}<span className="text-[15px] text-white/40"> /10 on this route</span></p>
-          <div className="mt-3 flex gap-1">{Array.from({ length: 10 }, (_, i) => <span key={i} className="h-1.5 flex-1 rounded-full transition-colors duration-500" style={{ background: i < Math.round(score) ? (i === Math.floor(t * 2) % 10 ? "#a9dcff" : "#3aa8ff") : "#2a2a2a" }} />)}</div>
-          <p className="mt-3 hidden text-[11px] text-white/40 md:block">Illustrative score on real streets</p>
+    <article ref={ref} className="relative grid overflow-hidden rounded-[32px] border border-white/[0.06] bg-[#111111] text-left text-ivory shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] md:min-h-[600px] md:grid-cols-[0.9fr_1.1fr]">
+      <div className="flex flex-col p-6 pt-10 md:p-12 md:pt-14">
+        <h3 className="heading-2">{title}</h3>
+        <p className="body-3 mt-4 max-w-[420px] text-ivory/50">{body}</p>
+
+        <div className="mt-8 grid gap-3 md:mt-auto">
+          {[
+            { c: "#ff5c8a", l: "Direct, through quiet lanes", m: "26 min", v: 0.42, sc: "4.1" },
+            { c: "#3aa8ff", l: "Safer, along main roads", m: "30 min", v: 0.84, sc: score.toFixed(1) },
+          ].map((r, i) => (
+            <div key={r.l} className={`rounded-[18px] border p-4 transition-colors duration-500 ${i === 1 ? "border-[#3aa8ff]/30 bg-[#3aa8ff]/[0.06]" : "border-white/[0.06] bg-white/[0.02]"}`}>
+              <div className="flex items-center gap-2 text-[13px]">
+                <span className="h-2 w-2 rounded-full" style={{ background: r.c }} />{r.l}
+                <span className="ml-auto text-white/45">{r.m}</span>
+                <span className="w-9 text-right font-medium tabular-nums">{r.sc}</span>
+              </div>
+              <div className="mt-3">{bar(r.v, r.c)}</div>
+            </div>
+          ))}
+          <div className="rounded-[18px] border border-white/[0.06] bg-white/[0.02] p-2">
+            <div className="flex px-3 pb-1 pt-1.5 text-[10.5px] uppercase tracking-[0.12em] text-white/30"><span>Why it picks main roads</span><span className="ml-auto text-[#a9dcff]/70">Safer</span><span className="w-24 text-right text-[#ff8fb0]/60">Direct</span></div>
+            {FACTORS.map((f, i) => (
+              <div key={f.l} className="flex items-center gap-3 rounded-[12px] px-3 py-2 text-[12.5px] transition-colors duration-500" style={{ background: i === on ? "rgba(255,255,255,0.06)" : "transparent", color: i === on ? "#fff" : "rgba(255,255,255,0.5)" }}>
+                <span className="h-1.5 w-1.5 rounded-full transition-colors duration-500" style={{ background: i === on ? "#3aa8ff" : "rgba(255,255,255,0.2)" }} />
+                {f.l}
+                <span className="ml-auto text-[#a9dcff]">{f.d}</span>
+                <span className="w-24 text-right text-[#ff8fb0]/80">{f.s}</span>
+              </div>
+            ))}
+          </div>
+          <p className="caption-5 text-white/35">Illustrative comparison on real streets</p>
         </div>
       </div>
-    </div>
+
+      <div className="relative min-h-[420px] overflow-hidden [perspective:1400px] md:min-h-0">
+        <div className="absolute inset-0 origin-bottom" style={{ transform: `rotateX(${tilt}deg) scale(${1.04 + (1 - p) * 0.1})` }}>
+          <div className="absolute -inset-[6%]" style={{ transform: `translate(${drift * 1.6}%, ${Math.cos(t * 0.14) * 1.2}%) scale(1.02)` }}>
+            <NavMap p={p} className="h-full w-full" legend={false} />
+          </div>
+        </div>
+        <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-24 bg-gradient-to-r from-[#111111] to-transparent md:block" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#111111] to-transparent md:hidden" />
+        <div className="absolute bottom-5 right-5 w-[190px] rounded-[18px] border border-white/10 bg-black/85 p-4 backdrop-blur md:bottom-8 md:right-8 md:w-[220px]">
+          <p className="caption-5 text-white/50">Area safety · Connaught Place</p>
+          <p className="mt-1 font-display text-[30px] font-medium leading-none tabular-nums">{score.toFixed(1)}<span className="text-[14px] text-white/40"> /10</span></p>
+          <div className="mt-3 flex gap-1">{Array.from({ length: 10 }, (_, i) => <span key={i} className="h-1.5 flex-1 rounded-full transition-colors duration-500" style={{ background: i < Math.round(score) ? (i === Math.floor(t * 2) % 10 ? "#a9dcff" : "#3aa8ff") : "#2a2a2a" }} />)}</div>
+        </div>
+        <span className="absolute left-5 top-5 flex items-center gap-2 rounded-full bg-black/80 px-3 py-1.5 text-[12px] backdrop-blur md:left-auto md:right-8 md:top-8"><span className="relative flex h-2 w-2"><span className="absolute inset-0 animate-ping rounded-full bg-[#3aa8ff]" /><span className="relative h-2 w-2 rounded-full bg-[#3aa8ff]" /></span> Rerouting live</span>
+        <span className="absolute bottom-1.5 left-3 text-[10px] text-white/35 md:left-auto md:right-3">© OpenStreetMap contributors</span>
+      </div>
+    </article>
   );
 }
 
@@ -236,7 +289,7 @@ export default function Intelligence() {
           <Scrub rotate={2}><ShowCard title={F.multimodal.title} body={F.multimodal.body}><MultimodalVisual /></ShowCard></Scrub>
           <Scrub rotate={2}><ShowCard title={F.journey.title} body={F.journey.body}><JourneyVisual /></ShowCard></Scrub>
         </div>
-        <Scrub className="md:col-span-2"><ShowCard title={F.routes.title} body={F.routes.body}><RoutesVisual /></ShowCard></Scrub>
+        <Scrub className="md:col-span-2" y={80}><RoutesCard title={F.routes.title} body={F.routes.body} /></Scrub>
       </div>
     </section>
   );
