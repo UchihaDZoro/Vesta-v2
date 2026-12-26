@@ -14,7 +14,7 @@ export const TONES = {
   teal: ["#4fb6ad", "#17605d"],
   ink: ["#3a5468", "#12283a"],
   violet: ["#9d8cff", "#5b45e0"],
-  night: ["#2b2b27", "#121210"],
+  night: ["#2b2b2b", "#121212"],
 } as const;
 export type Tone = keyof typeof TONES;
 
@@ -27,7 +27,7 @@ export function IconTile({ icon: I, tone = "coral", size = 44, className = "" }:
       style={{
         width: size, height: size, borderRadius: size * 0.3,
         background: `linear-gradient(155deg, ${a} 0%, ${b} 100%)`,
-        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -2px 4px rgba(0,0,0,0.18), 0 8px 18px -8px ${b}`,
+        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -2px 4px rgba(0,0,0,0.18), 0 6px 14px -6px rgba(0,0,0,0.7)`,
       }}
     >
       <span className="pointer-events-none absolute inset-x-[12%] top-[6%] h-[42%] rounded-[40%] bg-gradient-to-b from-white/35 to-white/0" aria-hidden />
@@ -40,7 +40,7 @@ export function IconTile({ icon: I, tone = "coral", size = 44, className = "" }:
 export function IconDisc({ icon, tone = "coral", size = 120 }: { icon: Icon; tone?: Tone; size?: number }) {
   return (
     <span
-      className="grid place-items-center rounded-full bg-gradient-to-b from-white to-[#ecebe6]"
+      className="grid place-items-center rounded-full bg-gradient-to-b from-white to-[#e9e9ec]"
       style={{ width: size, height: size, boxShadow: "inset 0 -6px 14px rgba(0,0,0,0.08), 0 24px 50px -20px rgba(0,0,0,0.7)" }}
     >
       <IconTile icon={icon} tone={tone} size={size * 0.36} />
@@ -52,7 +52,7 @@ export function IconDisc({ icon, tone = "coral", size = 120 }: { icon: Icon; ton
 export function Fragment({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <div
-      className={`rounded-[18px] border border-white/[0.08] bg-[#161614] p-3 text-ivory ${className}`}
+      className={`rounded-[18px] border border-white/[0.08] bg-[#161616] p-3 text-ivory ${className}`}
       style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06), 0 30px 60px -30px rgba(0,0,0,0.9)" }}
     >
       {children}
@@ -64,7 +64,7 @@ export function Fragment({ children, className = "" }: { children: ReactNode; cl
 export function Chip({ icon, tone = "coral", children, className = "" }: { icon?: Icon; tone?: Tone; children: ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#1d1d1a]/90 py-1.5 pl-1.5 pr-4 text-ivory backdrop-blur-md ${className}`}
+      className={`inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#1c1c1c]/90 py-1.5 pl-1.5 pr-4 text-ivory backdrop-blur-md ${className}`}
       style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 16px 30px -14px rgba(0,0,0,0.8)" }}
     >
       {icon && <IconTile icon={icon} tone={tone} size={26} />}
@@ -92,7 +92,7 @@ export function Avatars({ names }: { names: string[] }) {
   return (
     <span className="flex">
       {names.map((n, i) => (
-        <span key={n} className="grid h-8 w-8 place-items-center rounded-full border-2 border-[#161614] text-[11px] font-semibold text-night" style={{ background: fills[i % fills.length], marginLeft: i ? -10 : 0 }}>
+        <span key={n} className="grid h-8 w-8 place-items-center rounded-full border-2 border-[#161616] text-[11px] font-semibold text-night" style={{ background: fills[i % fills.length], marginLeft: i ? -10 : 0 }}>
           {n}
         </span>
       ))}
@@ -114,7 +114,7 @@ export function BatteryFragment() {
       <p className="caption-5 text-ivory/45">standby, estimate</p>
       <div className="mt-3 flex h-14 items-end gap-1.5">
         {bars.map((h, i) => (
-          <span key={i} className="flex-1 rounded-[4px]" style={{ height: `${h * 100}%`, background: i === bars.length - 1 ? "linear-gradient(#f0d48f,#b8913f)" : "#2a2a26" }} />
+          <span key={i} className="flex-1 rounded-[4px]" style={{ height: `${h * 100}%`, background: i === bars.length - 1 ? "linear-gradient(#f0d48f,#b8913f)" : "#2a2a2a" }} />
         ))}
       </div>
     </Fragment>
@@ -129,8 +129,8 @@ export function MapFragment() {
         <span className="title-4">Live location</span>
         <span className="ml-auto h-1.5 w-1.5 animate-pulse rounded-full bg-teal-light" />
       </div>
-      <svg viewBox="0 0 200 100" className="mt-3 h-[92px] w-full rounded-xl bg-[#1f1f1c]" aria-hidden>
-        <g stroke="#2e2e2a" strokeWidth="6" fill="none" strokeLinecap="round">
+      <svg viewBox="0 0 200 100" className="mt-3 h-[92px] w-full rounded-xl bg-[#1f1f1f]" aria-hidden>
+        <g stroke="#2e2e2e" strokeWidth="6" fill="none" strokeLinecap="round">
           <path d="M-10 70 L60 60 L120 80 L210 50" />
           <path d="M40 -10 L60 60 L70 110" />
           <path d="M140 -10 L120 80" />
@@ -160,7 +160,7 @@ export function ContactsFragment() {
   return (
     <span
       className="inline-flex items-center gap-3 rounded-full bg-gradient-to-b from-[#7d6bff] to-[#5b45e0] py-2 pl-2 pr-5 text-white"
-      style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35), 0 20px 40px -16px rgba(91,69,224,0.8)" }}
+      style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35), 0 16px 30px -14px rgba(0,0,0,0.8)" }}
     >
       <Avatars names={["M", "A", "R"]} />
       <span className="title-4 whitespace-nowrap">Trusted contacts alerted</span>
@@ -173,3 +173,20 @@ export function FallFragment() {
     <Chip icon={WarningCircleIcon} tone="gold">Fall detected</Chip>
   );
 }
+
+/** Feature card in the showcase style: big centred title, short line, and a visual that fills the lower half. */
+export function ShowCard({ title, body, children, className = "", light = false }: { title: string; body: string; children: ReactNode; className?: string; light?: boolean }) {
+  return (
+    <article
+      className={`relative flex h-full flex-col overflow-hidden rounded-[32px] border pt-10 text-center md:pt-14 ${light ? "border-black/[0.06] bg-white text-ink" : "border-white/[0.06] bg-[#111111] text-ivory"} ${className}`}
+      style={{ boxShadow: light ? "0 30px 60px -40px rgba(0,0,0,0.25)" : "inset 0 1px 0 rgba(255,255,255,0.04)" }}
+    >
+      <h3 className="heading-2 px-6">{title}</h3>
+      <p className={`body-3 mx-auto mt-4 max-w-[400px] px-6 ${light ? "text-ink-soft" : "text-ivory/50"}`}>{body}</p>
+      <div className="relative mt-10 flex flex-1 items-end justify-center">{children}</div>
+    </article>
+  );
+}
+
+/** Hatched track used behind chart bars, like an empty measuring glass. */
+export const HATCH = "repeating-linear-gradient(135deg, rgba(255,255,255,0.07) 0 2px, transparent 2px 7px)";

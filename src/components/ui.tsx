@@ -55,7 +55,7 @@ export function Lines({ lines, className = "", as = "h2", delay = 0, play, lineC
 
 /** Small section label. */
 export function Label({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
-  return <p className={`caption-3 ${dark ? "text-gold-light" : "text-gold-deep"}`}>{children}</p>;
+  return <p className={`caption-3 ${dark ? "metal-gold" : "metal-silver-dark"}`}>{children}</p>;
 }
 
 /** Counts up to `to` when scrolled into view, with Indian digit grouping. */
@@ -144,7 +144,7 @@ function ScrollWord({ word, i, n, p, dim, accent }: { word: string; i: number; n
 }
 
 /** Words light up one by one as the reader scrolls through the block (scrubbed, so it can run backwards). */
-export function ScrollWords({ text, className = "", as = "p", dim = 0.16, accent = "text-gold-light" }: { text: string; className?: string; as?: "p" | "h2"; dim?: number; accent?: string }) {
+export function ScrollWords({ text, className = "", as = "p", dim = 0.16, accent = "metal-gold" }: { text: string; className?: string; as?: "p" | "h2"; dim?: number; accent?: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 50%"] });
   const words = text.split(" ");

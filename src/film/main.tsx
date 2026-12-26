@@ -79,23 +79,16 @@ function Film() {
   const sos = smooth(6.4, 6.8, t) * (1 - smooth(8.8, 9.1, t));
   const ring = ((((t - 6.6) % 0.9) + 0.9) % 0.9) / 0.9;
   const lines = [
-    { text: "One press.", a: 6.6, b: 8.9 },
-    { text: "Your people are alerted.", a: 9.0, b: 9.9 },
-    { text: "Your location is shared.", a: 9.9, b: 10.6 },
-    { text: "Evidence is recorded.", a: 10.6, b: 11.4 },
+    { text: "It senses distress.", a: 6.6, b: 8.9 },
+    { text: "It reads the risk.", a: 9.0, b: 9.9 },
+    { text: "Your people know.", a: 9.9, b: 10.6 },
+    { text: "Help is on the way.", a: 10.6, b: 11.4 },
   ];
   const title = smooth(1.2, 2.0, t) * (1 - smooth(4.6, 5.2, t));
   const orbitDraw = smooth(0.6, 5.5, t);
 
   return (
     <div style={{ width: W, height: H, position: "relative", background: "#0c0c0b", overflow: "hidden" }}>
-      {/* liquid colour fields, moving with time */}
-      <div style={{ position: "absolute", inset: 0, opacity: vis }}>
-        <div style={{ position: "absolute", left: `${8 + Math.sin(t * 0.4) * 4}%`, top: `${14 + Math.cos(t * 0.3) * 5}%`, width: "48%", height: "70%", borderRadius: "50%", background: "rgba(184,145,63,0.30)", filter: "blur(120px)" }} />
-        <div style={{ position: "absolute", right: `${6 + Math.cos(t * 0.35) * 5}%`, bottom: `${4 + Math.sin(t * 0.45) * 5}%`, width: "42%", height: "64%", borderRadius: "50%", background: "rgba(31,107,104,0.34)", filter: "blur(120px)" }} />
-        <div style={{ position: "absolute", left: "52%", top: "38%", width: "18%", height: "26%", borderRadius: "50%", background: "rgba(239,91,69,0.5)", filter: "blur(90px)", opacity: sos * 0.8 }} />
-      </div>
-
       {/* thin gold orbit drawn around the product */}
       <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity: vis * 0.9 }}>
         <ellipse cx={W / 2} cy={H * 0.52} rx={W * 0.36} ry={H * 0.2} fill="none" stroke="rgba(226,199,132,0.35)" strokeWidth={1.2}
@@ -139,7 +132,7 @@ function Film() {
       {/* type */}
       <div style={{ position: "absolute", left: 120, top: 110, opacity: title * vis, transform: `translateY(${(1 - title) * 24}px)`, fontFamily: "'Outfit Variable'", color: "#f7f3ea" }}>
         <div style={{ fontFamily: "'Geist Variable'", fontSize: 18, letterSpacing: "0.3em", color: "#e2c784" }}>VESTA</div>
-        <div style={{ fontSize: 76, fontWeight: 500, letterSpacing: "-0.035em", lineHeight: 1, marginTop: 20 }}>Every part,<br />in its place.</div>
+        <div style={{ fontSize: 76, fontWeight: 500, letterSpacing: "-0.035em", lineHeight: 1, marginTop: 20 }}>AI that watches<br />over you.</div>
       </div>
       {lines.map((l) => {
         const k = smooth(l.a, l.a + 0.35, t) * (1 - smooth(l.b - 0.3, l.b, t));

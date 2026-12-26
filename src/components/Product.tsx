@@ -29,7 +29,7 @@ export default function Product() {
   }, [i, auto, inView, reduce]);
 
   return (
-    <section id="product" ref={box} className="panel relative z-10 -mt-12 overflow-hidden rounded-t-[48px] bg-[#f4f2ec]">
+    <section id="product" ref={box} className="panel relative z-10 -mt-12 overflow-hidden rounded-t-[48px] bg-[#ffffff]">
       <div className="wrap grid flex-1 gap-8 lg:grid-cols-12 lg:gap-10">
         <div className="flex flex-col justify-center lg:col-span-5">
           <Label>Meet VESTA</Label>
@@ -80,7 +80,7 @@ export default function Product() {
           </Reveal>
         </div>
 
-        <div className="relative min-h-[360px] cursor-grab overflow-hidden rounded-[32px] bg-[#e9e6dd] active:cursor-grabbing sm:min-h-[460px] lg:col-span-7 lg:min-h-0">
+        <div className="relative min-h-[360px] cursor-grab overflow-hidden rounded-[32px] bg-[#f1f1f3] active:cursor-grabbing sm:min-h-[460px] lg:col-span-7 lg:min-h-0">
           <Suspense fallback={null}>
             <ProductScene focus={f.id} xray={xray} simple={simple} label={f.title} />
           </Suspense>

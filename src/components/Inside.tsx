@@ -1,158 +1,125 @@
-import { useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useRef } from "react";
+import { motion, useTransform } from "motion/react";
 import {
   ArrowsClockwiseIcon, BatteryChargingIcon, CameraIcon, CpuIcon, LightningIcon, MicrophoneIcon, PowerIcon, SirenIcon, SpeakerHighIcon,
-  SunIcon, VibrateIcon, WaveformIcon,
+  VibrateIcon, WaveformIcon, WifiHighIcon,
 } from "@phosphor-icons/react";
-import { SPECS } from "../data/content";
-import { EASE, ScrollWords } from "./ui";
-import { IconTile, type Tone } from "./elements";
 import type { Icon } from "@phosphor-icons/react";
+import { SPECS } from "../data/content";
+import { ScrollWords } from "./ui";
+import { IconTile, ShowCard, TONES, type Tone } from "./elements";
+import { Scrub, useSmoothProgress, useWindow } from "./motion";
 
-function Card({ title, body, children, className = "", delay = 0 }: { title: string; body: string; children: ReactNode; className?: string; delay?: number }) {
-  return (
-    <motion.article
-      className={`group relative flex flex-col overflow-hidden rounded-[32px] border border-white/[0.06] bg-[#111110] pt-10 text-center md:pt-14 ${className}`}
-      initial={{ opacity: 0, y: 70 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 1, ease: EASE, delay }}
-    >
-      <h3 className="heading-2 px-6">{title}</h3>
-      <p className="body-3 mx-auto mt-4 max-w-[380px] px-6 text-ivory/50">{body}</p>
-      <div className="relative mt-10 flex flex-1 items-end justify-center">{children}</div>
-    </motion.article>
-  );
-}
-
+/** Both boards side by side, sliding into place with dimension callouts drawn around them. */
 function Boards() {
-  const [b, setB] = useState<"main" | "power">("main");
-  const src = b === "main" ? "/media/pcb-main-top.webp" : "/media/pcb-power-top.webp";
+  const ref = useRef<HTMLDivElement>(null);
+  const p = useSmoothProgress(ref, ["start end", "center center"]);
+  const xa = useTransform(p, [0, 1], [-120, 0]);
+  const xb = useTransform(p, [0, 1], [120, 0]);
+  const dims = useWindow(p, 0.6, 1);
   return (
-    <div className="w-full px-6 pb-8 md:px-10 md:pb-10">
-      <div className="mx-auto mb-6 inline-flex rounded-full border border-white/10 p-1">
-        {(["main", "power"] as const).map((k) => (
-          <button key={k} onClick={() => setB(k)} className={`button-sm relative rounded-full px-4 py-1.5 transition-colors duration-300 ${b === k ? "text-night" : "text-ivory/60 hover:text-ivory"}`}>
-            {b === k && <motion.span layoutId="board-pill" className="absolute inset-0 rounded-full bg-ivory" transition={{ duration: 0.5, ease: EASE }} />}
-            <span className="relative">{k === "main" ? "Main board" : "Power board"}</span>
-          </button>
-        ))}
-      </div>
-      <div className="relative grid h-[150px] place-items-center rounded-2xl bg-[#191917] md:h-[190px]">
-        <AnimatePresence mode="wait">
-          <motion.img
-            key={b}
-            src={src}
-            alt={b === "main" ? "Main board, 80 by 11 mm" : "Power board, 50 by 11 mm"}
-            loading="lazy"
-            className={b === "main" ? "w-[88%]" : "w-[58%]"}
-            initial={{ opacity: 0, x: 40, rotate: 2 }}
-            animate={{ opacity: 1, x: 0, rotate: 0 }}
-            exit={{ opacity: 0, x: -40, rotate: -2 }}
-            transition={{ duration: 0.6, ease: EASE }}
-          />
-        </AnimatePresence>
-        <span className="caption-5 absolute bottom-3 right-4 font-mono text-gold-light">{b === "main" ? "80 × 11 mm" : "50 × 11 mm"} · 4 layers</span>
-      </div>
-    </div>
-  );
-}
-
-/** Gradient ring chart: each arc is one sense. Arcs draw in when the card arrives. */
-function SenseRing() {
-  const arcs: { c: [string, string]; len: number; off: number; label: string; icon: Icon; pos: string }[] = [
-    { c: ["#ff7a5c", "#e2412b"], len: 0.22, off: 0.02, label: "Motion", icon: WaveformIcon, pos: "right-[6%] top-[14%]" },
-    { c: ["#f0d48f", "#b8913f"], len: 0.22, off: 0.27, label: "Light", icon: SunIcon, pos: "right-[4%] bottom-[18%]" },
-    { c: ["#4fb6ad", "#17605d"], len: 0.22, off: 0.52, label: "Microphones", icon: MicrophoneIcon, pos: "left-[2%] bottom-[18%]" },
-    { c: ["#9d8cff", "#5b45e0"], len: 0.2, off: 0.77, label: "Camera", icon: CameraIcon, pos: "left-[6%] top-[14%]" },
-  ];
-  return (
-    <div className="relative mb-8 h-[280px] w-full max-w-[460px] md:h-[320px]">
-      <svg viewBox="0 0 200 200" className="absolute left-1/2 top-1/2 h-[220px] w-[220px] -translate-x-1/2 -translate-y-1/2 -rotate-90 md:h-[250px] md:w-[250px]" aria-hidden>
-        <defs>
-          {arcs.map((a, i) => (
-            <linearGradient key={i} id={`arc${i}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={a.c[0]} /><stop offset="1" stopColor={a.c[1]} /></linearGradient>
-          ))}
-        </defs>
-        <circle cx="100" cy="100" r="80" fill="none" stroke="#1d1d1a" strokeWidth="14" />
-        {arcs.map((a, i) => (
-          <motion.circle
-            key={i} cx="100" cy="100" r="80" fill="none" stroke={`url(#arc${i})`} strokeWidth="14" strokeLinecap="round"
-            pathLength={1} strokeDasharray={`${a.len} 1`} style={{ rotate: a.off * 360, transformOrigin: "100px 100px" }}
-            initial={{ strokeDashoffset: a.len }} whileInView={{ strokeDashoffset: 0 }} viewport={{ once: true, amount: 0.6 }}
-            transition={{ duration: 1.1, ease: EASE, delay: 0.2 + i * 0.15 }}
-          />
-        ))}
-      </svg>
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 bg-[#161614] px-5 py-2.5">
-        <span className="title-3 text-ivory">Senses</span>
-      </div>
-      {arcs.map((a) => (
-        <span key={a.label} className={`absolute flex items-center gap-2 ${a.pos}`}>
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-white/[0.06]"><a.icon size={14} className="text-ivory/80" /></span>
-          <span className="caption-5 text-ivory/60">{a.label}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** Controls as a grid of lit tiles among quiet ones. */
-function ControlGrid() {
-  const lit: Record<number, { icon: Icon; tone: Tone; label: string }> = {
-    1: { icon: SirenIcon, tone: "coral", label: "SOS" },
-    6: { icon: PowerIcon, tone: "ink", label: "Power" },
-    8: { icon: WaveformIcon, tone: "violet", label: "Assistant" },
-    13: { icon: SpeakerHighIcon, tone: "teal", label: "Volume" },
-  };
-  const quiet = [CpuIcon, VibrateIcon, LightningIcon, ArrowsClockwiseIcon];
-  return (
-    <div className="mb-10 grid grid-cols-5 gap-3 px-6 md:gap-4">
-      {Array.from({ length: 15 }, (_, i) => {
-        const l = lit[i];
-        const Q = quiet[i % quiet.length];
-        return (
-          <motion.div
-            key={i}
-            className="grid aspect-square w-[52px] place-items-center rounded-2xl border border-white/[0.06] bg-[#161614] md:w-[64px]"
-            initial={{ opacity: 0, scale: 0.8 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.6, ease: EASE, delay: 0.1 + ((i * 7) % 15) * 0.03 }}
-            title={l?.label}
-          >
-            {l ? <IconTile icon={l.icon} tone={l.tone} size={44} /> : <Q size={18} className="text-ivory/15" />}
+    <div ref={ref} className="w-full px-6 pb-10 md:px-12 md:pb-14">
+      <div className="grid items-end gap-10 rounded-[24px] bg-[#161616] px-6 py-12 md:grid-cols-[1.6fr_1fr] md:px-12">
+        <motion.figure style={{ x: xa }} className="relative">
+          <img src="/media/pcb-main-top.webp" alt="Main board, 80 by 11 mm" loading="lazy" className="w-full" />
+          <motion.div style={{ opacity: dims }} className="mt-4 flex items-center gap-3 font-mono text-[12px] text-white/55">
+            <span className="h-px flex-1 bg-white/25" /> 80 mm <span className="h-px flex-1 bg-white/25" />
           </motion.div>
-        );
-      })}
+          <figcaption className="mt-3 text-left"><span className="title-4">Main board</span><span className="caption-5 block text-white/45">Processor, sensors, microphones, camera link, SOS</span></figcaption>
+        </motion.figure>
+        <motion.figure style={{ x: xb }} className="relative">
+          <img src="/media/pcb-power-top.webp" alt="Power board, 50 by 11 mm" loading="lazy" className="w-full" />
+          <motion.div style={{ opacity: dims }} className="mt-4 flex items-center gap-3 font-mono text-[12px] text-white/55">
+            <span className="h-px flex-1 bg-white/25" /> 50 mm <span className="h-px flex-1 bg-white/25" />
+          </motion.div>
+          <figcaption className="mt-3 text-left"><span className="title-4">Power board</span><span className="caption-5 block text-white/45">Charging, protection, fuel gauge, buttons</span></figcaption>
+        </motion.figure>
+      </div>
+      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[["11", "mm wide"], ["4", "copper layers"], ["114", "components"], ["2", "temples, one board each"]].map(([n, l]) => (
+          <div key={l} className="rounded-[18px] border border-white/[0.06] px-5 py-4 text-left">
+            <p className="font-display text-[clamp(2rem,3vw,2.75rem)] font-medium leading-none tracking-tight metal-silver">{n}</p>
+            <p className="caption-5 mt-2 text-white/45">{l}</p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
-function PowerGauge() {
+/** Large tiles that run off the card edges; the real controls are lit, and the row slides with the scroll. */
+function ControlWall() {
+  const ref = useRef<HTMLDivElement>(null);
+  const p = useSmoothProgress(ref);
+  const x1 = useTransform(p, [0, 1], [60, -60]);
+  const x2 = useTransform(p, [0, 1], [-60, 60]);
+  const lit: { i: Icon; t: Tone; l: string }[] = [
+    { i: SirenIcon, t: "coral", l: "SOS" }, { i: PowerIcon, t: "ink", l: "Power" }, { i: WaveformIcon, t: "violet", l: "Assistant" }, { i: SpeakerHighIcon, t: "teal", l: "Volume" },
+  ];
+  const quiet = [CpuIcon, VibrateIcon, LightningIcon, ArrowsClockwiseIcon, WifiHighIcon, CameraIcon, MicrophoneIcon];
+  const Tile = ({ k, on }: { k: number; on?: (typeof lit)[number] }) => {
+    const Q = quiet[k % quiet.length];
+    if (!on) return <span className="grid h-[104px] w-[104px] shrink-0 place-items-center rounded-[24px] bg-[#1a1a1a]"><Q size={30} className="text-white/10" /></span>;
+    const [a, b] = TONES[on.t];
+    return (
+      <span className="relative grid h-[104px] w-[104px] shrink-0 place-items-center rounded-[24px] text-white" style={{ background: `linear-gradient(155deg, ${a}, ${b})`, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4)" }} title={on.l}>
+        <on.i size={40} weight="fill" />
+        <span className="absolute bottom-2 text-[10px] font-medium text-white/80">{on.l}</span>
+      </span>
+    );
+  };
   return (
-    <div className="mb-10 w-full max-w-[380px] px-6">
-      <div className="flex items-end justify-between">
-        <span className="display-num !text-[clamp(3rem,5vw,4.5rem)] text-ivory">250<span className="ml-1 text-2xl text-ivory/40">mAh</span></span>
-        <IconTile icon={BatteryChargingIcon} tone="teal" size={48} />
-      </div>
-      <div className="mt-6 flex h-4 gap-1.5">
-        {Array.from({ length: 12 }, (_, i) => (
-          <motion.span
-            key={i}
-            className="flex-1 rounded-[3px]"
-            style={{ background: i < 9 ? "linear-gradient(#7fd3cb,#2f8f88)" : "#22221f" }}
-            initial={{ opacity: 0, scaleY: 0.3 }}
-            whileInView={{ opacity: 1, scaleY: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4, ease: EASE, delay: 0.2 + i * 0.05 }}
-          />
-        ))}
-      </div>
-      <div className="mt-4 flex justify-between">
-        <span className="caption-5 text-ivory/50">3 to 5 days standby</span>
-        <span className="caption-5 text-ivory/50">Type C charging</span>
-      </div>
+    <div ref={ref} className="w-full overflow-hidden pb-0">
+      <motion.div style={{ x: x1 }} className="flex justify-center gap-3">
+        {[0, 1, lit[0], 2, lit[1], 3].map((v, k) => <Tile key={k} k={k} on={typeof v === "number" ? undefined : v} />)}
+      </motion.div>
+      <motion.div style={{ x: x2 }} className="mt-3 flex justify-center gap-3 pb-0">
+        {[4, lit[2], 5, 6, lit[3], 0].map((v, k) => <Tile key={k} k={k + 3} on={typeof v === "number" ? undefined : v} />)}
+      </motion.div>
+    </div>
+  );
+}
+
+/** Widget collage for the battery: capacity ring, a charge curve on a light card, and the standby estimate. */
+function PowerCollage() {
+  const ref = useRef<HTMLDivElement>(null);
+  const p = useSmoothProgress(ref, ["start end", "center center"]);
+  const ring = useWindow(p, 0.2, 0.9);
+  const curve = useWindow(p, 0.35, 1);
+  return (
+    <div ref={ref} className="relative h-[380px] w-full max-w-[520px]">
+      <Scrub y={60} rotate={-3} className="absolute left-6 top-4 w-[200px]">
+        <div className="flex items-center justify-between rounded-[18px] bg-[#1b1b1b] p-4 text-left">
+          <span><span className="caption-5 text-white/50">Cell</span><span className="block font-display text-[26px] font-medium leading-none">250 mAh</span></span>
+          <svg viewBox="0 0 40 40" className="h-11 w-11 -rotate-90" aria-hidden>
+            <circle cx="20" cy="20" r="16" fill="none" stroke="#2a2a2a" strokeWidth="5" />
+            <motion.circle cx="20" cy="20" r="16" fill="none" stroke="#7fd3cb" strokeWidth="5" strokeLinecap="round" style={{ pathLength: useTransform(ring, [0, 1], [0, 0.8]) }} />
+          </svg>
+        </div>
+      </Scrub>
+      <Scrub y={110} rotate={2} className="absolute right-4 top-16 w-[250px]">
+        <div className="rounded-[18px] bg-[#1b1b1b] p-4 text-left">
+          <p className="caption-5 text-white/50">Standby, estimate</p>
+          <div className="mt-3 grid grid-cols-7 gap-1.5">
+            {Array.from({ length: 7 }, (_, i) => (
+              <span key={i} className={`grid h-8 place-items-center rounded-full text-[11px] ${i < 5 ? (i === 0 || i === 4 ? "bg-white text-black" : "bg-white/15") : "text-white/30"}`}>{i + 1}</span>
+            ))}
+          </div>
+          <p className="mt-3 font-display text-[22px] font-medium">3 to 5 days</p>
+        </div>
+      </Scrub>
+      <Scrub y={160} rotate={-2} className="absolute bottom-6 left-10 w-[230px]">
+        <div className="rounded-[18px] bg-white p-4 text-left text-black">
+          <div className="flex items-center justify-between"><span className="text-[13px] font-semibold">Charging</span><span className="rounded-full bg-black px-2 py-0.5 text-[10px] text-white">Type C</span></div>
+          <svg viewBox="0 0 200 80" className="mt-2 w-full" aria-hidden>
+            {[20, 40, 60].map((y) => <line key={y} x1="0" x2="200" y1={y} y2={y} stroke="#eee" />)}
+            <motion.path d="M0 72 C 40 60, 70 30, 110 20 S 170 12, 200 10" stroke="#ef5b45" strokeWidth="3" fill="none" strokeLinecap="round" style={{ pathLength: curve }} />
+          </svg>
+        </div>
+      </Scrub>
+      <Scrub y={200} rotate={4} className="absolute bottom-10 right-10">
+        <IconTile icon={BatteryChargingIcon} tone="teal" size={64} />
+      </Scrub>
     </div>
   );
 }
@@ -161,59 +128,35 @@ export default function Inside() {
   return (
     <section id="inside" data-tone="dark" className="relative bg-night text-ivory">
       <div className="wrap section flex flex-col items-center text-center">
-        <motion.h2
-          className="font-display text-[clamp(4.5rem,11vw,10rem)] font-medium leading-[0.9] tracking-[-0.04em]"
-          initial={{ opacity: 0, y: 60 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 1.1, ease: EASE }}
-        >
-          Inside
-        </motion.h2>
-        <p className="body-lead mt-6 max-w-[540px] text-ivory/55">Everything a safety device needs, built into a frame you would wear anyway.</p>
-        <span className="mt-8 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 title-4">Designed in house</span>
-        {/* glowing line that leads the eye down */}
-        <span className="relative mt-10 block h-40 w-px overflow-hidden bg-white/10" aria-hidden>
-          <motion.span className="absolute inset-x-0 h-16 bg-gradient-to-b from-transparent via-gold-light to-transparent" animate={{ y: [-64, 160] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }} />
-        </span>
+        <Scrub y={100} scale={0.94}>
+          <h2 className="heading-1 tone-dark">Inside the frame</h2>
+        </Scrub>
         <ScrollWords
           className="heading-3 mt-10 max-w-[900px] text-ivory"
           dim={0.15}
-          text="We did not adapt a gadget. We designed *our *own *electronics, two boards each about as wide as a fingernail, to hide inside the temples of a normal frame."
+          accent="metal-gold"
+          text="We did not adapt a gadget. We designed *our *own *electronics, two boards about as wide as a fingernail, hidden in the temples of a normal frame."
         />
       </div>
 
-      <div className="wrap grid gap-6 pb-24 md:grid-cols-2 md:pb-36">
-        <Card title="Two custom boards" body="Four layer circuit boards, 11 mm wide, one in each temple. 114 components between them.">
-          <Boards />
-        </Card>
-        <Card title="Senses" body="Motion and light sensing, two microphones and a front camera, always ready to act." delay={0.1}>
-          <SenseRing />
-        </Card>
-        <Card title="Controls" body="Four physical buttons you can find without looking, and two haptic motors that answer back." delay={0.05}>
-          <ControlGrid />
-        </Card>
-        <Card title="Power" body="A 250 mAh cell with a fuel gauge and Type C charging. Battery life figures are our current estimate." delay={0.15}>
-          <PowerGauge />
-        </Card>
+      <div className="wrap grid grid-cols-1 gap-6 pb-24 md:grid-cols-2 md:pb-36">
+        <Scrub className="md:col-span-2"><ShowCard title="Two custom boards" body="Four layer circuit boards, 11 mm wide, one in each temple."><Boards /></ShowCard></Scrub>
+        <Scrub rotate={-2}><ShowCard title="Controls" body="Four physical buttons you can find without looking, and two haptic motors that answer back."><ControlWall /></ShowCard></Scrub>
+        <Scrub rotate={2} className="md:mt-24"><ShowCard title="Power" body="A 250 mAh cell with a fuel gauge and Type C charging. Battery life is our current estimate."><PowerCollage /></ShowCard></Scrub>
 
-        <motion.div
-          className="rounded-[32px] border border-white/[0.06] bg-[#111110] p-8 md:col-span-2 md:p-12"
-          initial={{ opacity: 0, y: 60 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 1, ease: EASE }}
-        >
-          <h3 className="heading-5">Full specification</h3>
-          <dl className="mt-6 grid gap-x-12 md:grid-cols-2">
-            {SPECS.map((s) => (
-              <div key={s.k} className="flex gap-6 border-b border-white/[0.07] py-4">
-                <dt className="body-6 w-28 shrink-0 text-ivory/45">{s.k}</dt>
-                <dd className="body-6 text-ivory">{s.v}</dd>
-              </div>
-            ))}
-          </dl>
-        </motion.div>
+        <Scrub className="md:col-span-2">
+          <div className="rounded-[32px] border border-white/[0.06] bg-[#111111] p-8 md:p-12">
+            <h3 className="heading-5">Full specification</h3>
+            <dl className="mt-6 grid gap-x-12 md:grid-cols-2">
+              {SPECS.map((s) => (
+                <div key={s.k} className="flex gap-6 border-b border-white/[0.07] py-4">
+                  <dt className="body-6 w-28 shrink-0 text-white/45">{s.k}</dt>
+                  <dd className="body-6 text-white">{s.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </Scrub>
       </div>
     </section>
   );

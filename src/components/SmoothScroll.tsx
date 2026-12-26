@@ -18,7 +18,8 @@ export function lockScroll(on: boolean) {
 export default function SmoothScroll() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9, touchMultiplier: 1.4 });
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    lenis = new Lenis({ lerp: 0.075, wheelMultiplier: 0.9, touchMultiplier: 1.4 });
     (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
     let id = 0;
     const raf = (t: number) => { lenis?.raf(t); id = requestAnimationFrame(raf); };

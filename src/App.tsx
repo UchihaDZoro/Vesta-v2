@@ -5,6 +5,7 @@ import Problem from "./components/Problem";
 import Product from "./components/Product";
 import HowItWorks from "./components/HowItWorks";
 import Inside from "./components/Inside";
+import Intelligence from "./components/Intelligence";
 import Progress from "./components/Progress";
 import Team from "./components/Team";
 import FAQ from "./components/FAQ";
@@ -27,6 +28,7 @@ export default function App() {
         <main>
           <Hero />
           <Problem />
+          <Intelligence />
           <Product />
           <HowItWorks />
           <Inside />

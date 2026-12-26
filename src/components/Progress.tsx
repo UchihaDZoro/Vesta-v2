@@ -5,7 +5,7 @@ import { EASE, Label, Lines, Reveal } from "./ui";
 export default function Progress() {
   const nowIndex = PHASES.findIndex((p) => p.status === "now");
   return (
-    <section id="progress" className="section relative z-10 -mt-12 rounded-t-[48px] bg-[#f4f2ec]">
+    <section id="progress" className="section relative z-10 -mt-12 rounded-t-[48px] bg-[#ffffff]">
       <div className="wrap grid gap-10 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Label>Progress</Label>

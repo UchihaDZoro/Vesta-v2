@@ -7,12 +7,12 @@ export const COMPANY = {
 };
 
 export const NAV = [
+  { label: "Intelligence", href: "#intelligence" },
   { label: "Product", href: "#product" },
   { label: "How it works", href: "#how" },
   { label: "Inside", href: "#inside" },
   { label: "Progress", href: "#progress" },
   { label: "Team", href: "#team" },
-  { label: "FAQ", href: "#faq" },
 ];
 
 export const MARQUEE = [
@@ -86,19 +86,28 @@ export const FEATURES: Feature[] = [
 export const STEPS = [
   {
     n: "01",
-    title: "Press, or fall",
-    body: "Press the SOS button on the temple, or let the motion sensor detect a fall or sudden impact.",
+    title: "It notices",
+    body: "Voice and movement are read for signs of distress. A press on the temple, or a sudden fall, raises an alert straight away.",
   },
   {
     n: "02",
-    title: "Your circle is alerted",
-    body: "The glasses signal the VESTA phone app over Bluetooth, which messages trusted contacts with a live location link.",
+    title: "It weighs the risk",
+    body: "Location, movement, physiological and contextual signals are combined into one picture of how safe the moment is.",
   },
   {
     n: "03",
-    title: "Evidence is kept",
-    body: "Audio recording starts at once and the incident is logged with time and place, ready to share with family or police.",
+    title: "Your circle is with you",
+    body: "Trusted contacts get your live location and journey, and recording starts so there is a record of what happened.",
   },
+];
+
+/** The intelligence VESTA is being built around. These are features in development. */
+export const AI_FEATURES = [
+  { id: "distress", title: "Distress detection", body: "Identifies potential distress through voice and behavioural signals." },
+  { id: "multimodal", title: "Multimodal risk assessment", body: "Combines location, movement, physiological and contextual signals." },
+  { id: "predictive", title: "Predictive risk analysis", body: "Identifies potentially unsafe situations before they escalate." },
+  { id: "routes", title: "Safer routes, smarter areas", body: "Suggests routes from safety related context, and assesses the risks tied to a place." },
+  { id: "journey", title: "Every journey, shared", body: "Live journey tracking, ETA and check-ins, predictive alerts along the way, and Travel Together for people on similar routes." },
 ];
 
 export const SPECS = [

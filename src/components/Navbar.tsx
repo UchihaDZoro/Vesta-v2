@@ -68,7 +68,7 @@ export default function Navbar() {
           aria-label="Main"
           onMouseEnter={() => setHover(true)}
           onMouseLeave={() => setHover(false)}
-          className="glass flex items-center rounded-full !bg-[#141412]/75 py-1.5 pl-3 pr-1.5 text-ivory max-lg:w-full max-lg:justify-between"
+          className="glass flex items-center rounded-full !bg-[#141414]/75 py-1.5 pl-3 pr-1.5 text-ivory max-lg:w-full max-lg:justify-between"
         >
           <motion.div layout="position"><Wordmark /></motion.div>
           <AnimatePresence initial={false}>

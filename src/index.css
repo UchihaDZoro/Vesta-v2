@@ -13,21 +13,21 @@
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
-  --color-ivory: #f7f3ea;
-  --color-paper: #efe9dc;
-  --color-line: #e2d9c6;
-  --color-ink: #12283a;
-  --color-ink-soft: #4d5b67;
-  --color-mute: #66707c;
+  --color-ivory: #ffffff;
+  --color-paper: #f4f4f5;
+  --color-line: #e4e4e7;
+  --color-ink: #0b0b0c;
+  --color-ink-soft: #52525b;
+  --color-mute: #71717a;
   --color-gold: #b8913f;
   --color-gold-light: #e2c784;
   --color-gold-deep: #8a6a26;
   --color-teal: #1f6b68;
   --color-teal-light: #5fb3ad;
   --color-coral: #ef5b45;
-  --color-night: #0c0c0b;
-  --color-coal: #151513;
-  --color-smoke: #1d1d1a;
+  --color-night: #080808;
+  --color-coal: #141414;
+  --color-smoke: #1c1c1c;
 
   --ease-base: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -100,11 +100,11 @@
   .caption-5 { font-size: 0.75rem; line-height: 1rem; font-weight: 400; }
 
   .tone-light {
-    background: linear-gradient(90deg, #12283a 0%, #5d6875 100%);
+    background: linear-gradient(90deg, #0b0b0c 0%, #6b6b72 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
   .tone-dark {
-    background: linear-gradient(90deg, #ffffff 0%, #a7a39a 100%);
+    background: linear-gradient(90deg, #ffffff 0%, #9b9ba1 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
 
@@ -120,9 +120,35 @@
   .btn-primary:hover { background: #1c3a52; }
   .btn-light { background: var(--color-ivory); color: var(--color-ink); }
   .btn-light:hover { background: #ffffff; }
-  .btn-gold { background: var(--color-gold-light); color: #14120b; }
-  .btn-gold:hover { background: #ecd49b; }
-  .btn-ghost { border: 1px solid rgba(255,255,255,0.16); color: var(--color-ivory); }
+  /* metal finishes: a brushed gradient, a lit top rim, and a sheen that sweeps across on hover */
+  .btn-gold, .btn-silver { position: relative; overflow: hidden; isolation: isolate; color: #17130a; }
+  .btn-gold {
+    background: linear-gradient(180deg, #fbeab8 0%, #e6c46c 24%, #b8892c 52%, #dcb65a 74%, #f3d98f 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -1px 0 rgba(90,60,10,0.45), 0 1px 0 rgba(0,0,0,0.4), 0 10px 24px -12px rgba(0,0,0,0.9);
+    text-shadow: 0 1px 0 rgba(255,240,200,0.55);
+  }
+  .btn-silver {
+    color: #111;
+    background: linear-gradient(180deg, #ffffff 0%, #e4e6ea 24%, #a9adb5 52%, #d9dce1 74%, #f6f7f9 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(60,64,72,0.45), 0 1px 0 rgba(0,0,0,0.4), 0 10px 24px -12px rgba(0,0,0,0.9);
+    text-shadow: 0 1px 0 rgba(255,255,255,0.7);
+  }
+  .btn-gold::after, .btn-silver::after {
+    content: ""; position: absolute; inset: -2px; z-index: -1; pointer-events: none;
+    background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.75) 48%, transparent 66%);
+    transform: translateX(-120%); transition: transform 900ms var(--ease-base);
+  }
+  .btn-gold:hover::after, .btn-silver:hover::after { transform: translateX(120%); }
+  .btn-gold > *, .btn-silver > * { position: relative; }
+  .metal-gold {
+    background: linear-gradient(180deg, #fff1c6 0%, #e8c770 30%, #b98a2e 55%, #f0d27f 80%, #c99c3e 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .metal-silver {
+    background: linear-gradient(180deg, #ffffff 0%, #dfe2e7 35%, #9599a2 58%, #eceef1 82%, #b4b8bf 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .btn-ghost { border: 1px solid rgba(255,255,255,0.16); color: var(--color-ivory); background: rgba(255,255,255,0.03); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
   .btn-ghost:hover { background: rgba(255,255,255,0.08); }
   .btn-quiet { color: var(--color-ink); }
   .btn-quiet:hover { background: rgba(18, 40, 58, 0.06); }
@@ -187,4 +213,11 @@
 @keyframes blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.2; }
+}
+
+@layer components {
+  .metal-silver-dark {
+    background: linear-gradient(180deg, #6b6f78 0%, #2d3036 45%, #8b9099 70%, #3c3f46 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
 }

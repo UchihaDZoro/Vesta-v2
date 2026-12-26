@@ -12,7 +12,7 @@ function StatCard({ children, chip, icon, tone, rotate, caption, delay = 0 }: {
 }) {
   return (
     <motion.article
-      className="relative rounded-[28px] border border-white/[0.07] bg-[#0f0f0e] p-7 md:p-10"
+      className="relative rounded-[28px] border border-white/[0.07] bg-[#101010] p-7 md:p-10"
       initial={{ opacity: 0, y: 60 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.3 }}
@@ -59,7 +59,7 @@ export default function Problem() {
               <p className="display-num text-ivory"><Counter to={PROBLEM.rate} decimals={1} /></p>
             </StatCard>
             <StatCard chip="No phone needed" icon={HandTapIcon} tone="violet" rotate={4} caption="press on the temple raises an alert, with live location and recording." delay={0.2}>
-              <p className="display-num text-gold-light">1</p>
+              <p className="display-num metal-gold">1</p>
             </StatCard>
           </div>
         </div>

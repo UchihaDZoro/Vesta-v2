@@ -67,8 +67,7 @@ export default function Contact() {
   return (
     <section id="contact" data-tone="dark" className="section bg-night text-ivory">
       <div className="wrap">
-      <div className="relative grid gap-10 overflow-hidden rounded-[40px] border border-white/[0.06] bg-gradient-to-br from-[#1b1b18] to-[#0f0f0e] p-6 md:p-12 lg:grid-cols-12 lg:p-16">
-        <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 h-[480px] w-[480px] rounded-full bg-gold/10 blur-[120px]" />
+      <div className="relative grid gap-10 overflow-hidden rounded-[40px] border border-white/[0.06] bg-gradient-to-br from-[#1a1a1a] to-[#101010] p-6 md:p-12 lg:grid-cols-12 lg:p-16">
         <div className="flex flex-col justify-center lg:col-span-5">
           <Label dark>Contact</Label>
           <Lines lines={["Build safety", "with us."]} className="heading-1 mt-4" lineClass="tone-dark" />
@@ -96,10 +95,10 @@ export default function Contact() {
               {state === "sent" ? (
                 <motion.div key="ok" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="grid min-h-[400px] place-items-center text-center" role="status">
                   <div>
-                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-gold-light text-night"><CheckIcon size={22} weight="bold" /></span>
+                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-full btn-gold text-night"><CheckIcon size={22} weight="bold" /></span>
                     <h3 className="heading-5 mt-6">Message sent to the founders</h3>
                     <p className="body-3 mx-auto mt-2 max-w-[360px] text-ivory/60">You will get a personal reply at the address you gave us.</p>
-                    <button onClick={() => setState("idle")} className="btn button-sm btn-quiet mt-6 !text-gold-light">Send another message</button>
+                    <button onClick={() => setState("idle")} className="btn button-sm btn-silver mt-6">Send another message</button>
                   </div>
                 </motion.div>
               ) : (
@@ -135,7 +134,7 @@ export default function Contact() {
                   )}
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <p className="caption-5 text-ivory/40">We only use your details to reply to you.</p>
-                    <button type="submit" disabled={state === "sending"} className="btn btn-lg btn-light button-md disabled:opacity-60">
+                    <button type="submit" disabled={state === "sending"} className="btn btn-lg btn-silver button-md disabled:opacity-60">
                       {state === "sending" ? "Sending" : "Send message"} <ArrowUpRightIcon size={16} weight="bold" />
                     </button>
                   </div>

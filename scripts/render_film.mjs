@@ -19,7 +19,7 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 page.on("console", (m) => m.type() === "error" && console.log("page:", m.text()));
-await page.goto("http://localhost:5174/film.html", { waitUntil: "networkidle0" });
+await page.goto(process.env.FILM_URL || "http://localhost:5174/film.html", { waitUntil: "networkidle0" });
 await page.waitForFunction("window.filmReady === true", { timeout: 60000 });
 await page.evaluate(() => document.fonts.ready);
 

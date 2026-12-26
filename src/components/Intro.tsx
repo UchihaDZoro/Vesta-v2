@@ -45,13 +45,13 @@ function Preloader({ onDone }: { onDone: () => void }) {
             initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.2, ease: EASE }} />
         </div>
         <div className="absolute bottom-8 left-0 right-0 flex items-end justify-between px-6 md:px-10">
-          <p className="caption-3 text-gold-light">Vesta Technologies</p>
+          <p className="caption-3 metal-gold">Vesta Technologies</p>
           <p className="font-mono text-sm tabular-nums text-ivory/70">{String(n).padStart(3, "\u2007")}%</p>
         </div>
       </div>
       {/* liquid lip: the curtain leaves with a soft curved edge */}
       <svg className="absolute left-0 top-full h-[14vh] w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-        <path d="M0 0 H100 V0 Q50 100 0 0 Z" fill="#0c0c0b" />
+        <path d="M0 0 H100 V0 Q50 100 0 0 Z" fill="#080808" />
       </svg>
     </motion.div>
   );

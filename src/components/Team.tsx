@@ -4,7 +4,7 @@ import { Label, Lines, Reveal } from "./ui";
 
 export default function Team() {
   return (
-    <section id="team" className="section bg-[#f4f2ec] !pt-0">
+    <section id="team" className="section bg-[#ffffff] !pt-0">
       <div className="wrap">
         <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
           <div className="lg:col-span-7">
@@ -36,7 +36,7 @@ export default function Team() {
                 <div className="flex items-start justify-between gap-4 p-6">
                   <div>
                     <h3 className="heading-6 text-ink">{m.name}</h3>
-                    <p className="caption-3 mt-1 text-gold-deep">{m.role}</p>
+                    <p className="caption-3 mt-1 text-ink-soft">{m.role}</p>
                     <p className="body-6 mt-3 text-ink-soft">{m.bio}</p>
                   </div>
                   <a
@@ -56,7 +56,7 @@ export default function Team() {
             <aside className="flex h-full flex-col justify-between gap-8 rounded-[28px] bg-ink p-6 text-ivory">
               <SealCheckIcon size={32} className="text-gold-light" weight="light" />
               <div>
-                <p className="caption-3 text-gold-light">Supported by</p>
+                <p className="caption-3 metal-gold">Supported by</p>
                 <p className="heading-5 mt-2">MeitY Genesis EIR 3.0</p>
                 <p className="body-6 mt-3 text-ivory/60">
                   Grant recipient under the Genesis programme of the Ministry of Electronics and Information Technology,
