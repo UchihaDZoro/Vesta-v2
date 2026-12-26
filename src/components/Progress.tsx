@@ -5,11 +5,11 @@ import { EASE, Label, Lines, Reveal } from "./ui";
 export default function Progress() {
   const nowIndex = PHASES.findIndex((p) => p.status === "now");
   return (
-    <section id="progress" className="panel bg-paper">
+    <section id="progress" className="section relative z-10 -mt-12 rounded-t-[48px] bg-[#f4f2ec]">
       <div className="wrap grid gap-10 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Label>Progress</Label>
-          <Lines lines={["Built step by step,", "tested on the bench."]} className="heading-2 mt-4 text-ink" />
+          <Lines lines={["Built step by step,", "tested on the bench."]} className="heading-1 mt-4 text-ink" lineClass="tone-light" />
 
           <ol className="mt-10">
             {PHASES.map((p, k) => (

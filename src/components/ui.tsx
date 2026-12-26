@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { animate, motion, useInView, useReducedMotion } from "motion/react";
+import { animate, motion, useInView, useReducedMotion, useScroll, useSpring, useTransform, useVelocity, type MotionValue } from "motion/react";
 
 /** Guideline base curve: weighted, decelerating into place. */
 export const EASE = [0.22, 1, 0.36, 1] as const;
@@ -111,4 +111,58 @@ export function TaglineReveal({ lines, className = "" }: { lines: string[]; clas
       })}
     </h2>
   );
+}
+
+/**
+ * Liquid edge between two tones. The previous section's colour hangs into this one as a soft
+ * bulge, which drains flat as the section rises, and sways a little with scroll speed.
+ * Place it as the first child of a `relative` section.
+ */
+export function LiquidEdge({ color }: { color: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 30%"] });
+  const { scrollY } = useScroll();
+  const vel = useSpring(useVelocity(scrollY), { stiffness: 90, damping: 18, mass: 0.6 });
+  const depth = useTransform<number, number>([scrollYProgress, vel], ([p, v]) =>
+    reduce ? 0 : Math.max(0, Math.min(100, (1 - p) * 100 + Math.abs(v) * 0.012)),
+  );
+  const d = useTransform(depth, (k) => `M0 0 H100 V0 C75 ${k * 1.34} 25 ${k * 1.34} 0 0 Z`);
+  return (
+    <div ref={ref} className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[10vw] max-h-[160px] min-h-[64px]" aria-hidden>
+      <svg className="h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <motion.path d={d} fill={color} />
+      </svg>
+    </div>
+  );
+}
+
+function ScrollWord({ word, i, n, p, dim, accent }: { word: string; i: number; n: number; p: MotionValue<number>; dim: number; accent: string }) {
+  const o = useTransform(p, [i / n, (i + 1) / n], [dim, 1]);
+  const hot = word.startsWith("*");
+  return <motion.span style={{ opacity: o }} className={`inline-block ${hot ? accent : ""}`}>{hot ? word.slice(1) : word}&nbsp;</motion.span>;
+}
+
+/** Words light up one by one as the reader scrolls through the block (scrubbed, so it can run backwards). */
+export function ScrollWords({ text, className = "", as = "p", dim = 0.16, accent = "text-gold-light" }: { text: string; className?: string; as?: "p" | "h2"; dim?: number; accent?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 50%"] });
+  const words = text.split(" ");
+  const T = motion[as];
+  return (
+    <T ref={ref} className={className} aria-label={text.replace(/\*/g, "")}>
+      <span aria-hidden>
+        {words.map((w, i) => <ScrollWord key={i} word={w} i={i} n={words.length} p={scrollYProgress} dim={dim} accent={accent} />)}
+      </span>
+    </T>
+  );
+}
+
+/** Moves its children against the scroll for depth. */
+export function Parallax({ children, speed = 0.15, className = "" }: { children: ReactNode; speed?: number; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], reduce ? ["0%", "0%"] : [`${speed * 100}%`, `${-speed * 100}%`]);
+  return <motion.div ref={ref} style={{ y }} className={className}>{children}</motion.div>;
 }

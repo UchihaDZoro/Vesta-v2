@@ -1,41 +1,69 @@
+import type { ReactNode } from "react";
+import { motion } from "motion/react";
+import { CalendarBlankIcon, ClockIcon, HandTapIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { PROBLEM } from "../data/content";
-import { Counter, Label, Lines, Reveal } from "./ui";
+import { Counter, EASE, ScrollWords } from "./ui";
 import { ParticleText } from "./fx";
+import { Chip, type Tone } from "./elements";
+import type { Icon } from "@phosphor-icons/react";
+
+function StatCard({ children, chip, icon, tone, rotate, caption, delay = 0 }: {
+  children: ReactNode; chip: string; icon: Icon; tone: Tone; rotate: number; caption: string; delay?: number;
+}) {
+  return (
+    <motion.article
+      className="relative rounded-[28px] border border-white/[0.07] bg-[#0f0f0e] p-7 md:p-10"
+      initial={{ opacity: 0, y: 60 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.3 }}
+      transition={{ duration: 1, ease: EASE, delay }}
+    >
+      <motion.div
+        className="absolute -top-5 right-6 z-10 md:right-10"
+        initial={{ opacity: 0, y: 14, rotate: 0, scale: 0.9 }}
+        whileInView={{ opacity: 1, y: 0, rotate, scale: 1 }}
+        viewport={{ once: true, amount: 0.6 }}
+        transition={{ duration: 0.9, ease: EASE, delay: delay + 0.35 }}
+      >
+        <Chip icon={icon} tone={tone}>{chip}</Chip>
+      </motion.div>
+      {children}
+      <p className="body-3 mt-6 max-w-[320px] text-ivory/45">{caption}</p>
+    </motion.article>
+  );
+}
 
 export default function Problem() {
   return (
-    <section id="problem" data-tone="dark" className="panel bg-night text-ivory">
+    <section id="problem" data-tone="dark" className="section bg-night text-ivory">
       <div className="wrap">
-        <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
-          <div className="lg:col-span-7">
-            <Label dark>The problem</Label>
-            <Lines lines={["In a dangerous moment,", "a phone is too slow."]} className="heading-2 mt-4" lineClass="tone-dark" />
-          </div>
-          <Reveal delay={0.1} className="lg:col-span-5">
-            <p className="body-3 max-w-[520px] text-ivory/60">
-              Finding a phone, unlocking it and opening an app takes time a person may not have. Most safety apps depend
-              on that phone being in hand. VESTA moves the alert to something already on the wearer.
-            </p>
-          </Reveal>
-        </div>
+        <ScrollWords
+          as="h2"
+          dim={0.14}
+          accent="text-coral"
+          className="heading-2 mx-auto max-w-[1100px] text-center"
+          text="In a dangerous moment, a *phone is too slow. Finding it, unlocking it and opening an app takes time a person may not have. VESTA puts the alert on something already worn."
+        />
 
-        <div className="mt-12 md:mt-16">
-          <p className="caption-3 text-ivory/50">Crimes against women recorded in India in 2023</p>
-          <ParticleText text="4,48,211" className="mt-2 h-[clamp(120px,18vw,280px)] w-full cursor-crosshair" />
-          <div className="mt-8 grid gap-8 border-t border-white/10 pt-8 sm:grid-cols-3">
-            <div>
-              <p className="font-mono text-4xl font-medium tracking-tight text-gold-light md:text-5xl"><Counter to={PROBLEM.perDay} /></p>
-              <p className="body-6 mt-2 text-ivory/50">cases a day, on average</p>
-            </div>
-            <div>
-              <p className="font-mono text-4xl font-medium tracking-tight text-gold-light md:text-5xl"><Counter to={PROBLEM.rate} decimals={1} /></p>
-              <p className="body-6 mt-2 text-ivory/50">cases per lakh women</p>
-            </div>
-            <p className="caption-5 self-end text-ivory/40 sm:text-right">
-              Source: {PROBLEM.source}. Recorded cases only, many incidents go unreported.
-            </p>
+        <div className="mx-auto mt-24 grid max-w-[1200px] gap-6 md:mt-36 md:grid-cols-2 md:gap-8">
+          <div className="flex flex-col gap-10 md:gap-12">
+            <StatCard chip="Recorded in 2023" icon={CalendarBlankIcon} tone="gold" rotate={-4} caption="crimes against women recorded in India. Many more are never reported.">
+              <ParticleText text="4,48,211" font="500 200px 'Outfit Variable', sans-serif" className="h-[clamp(90px,9vw,150px)] w-full cursor-crosshair" />
+            </StatCard>
+            <StatCard chip="Every day" icon={ClockIcon} tone="coral" rotate={5} caption="cases recorded a day, on average." delay={0.1}>
+              <p className="display-num text-ivory"><Counter to={PROBLEM.perDay} /></p>
+            </StatCard>
+          </div>
+          <div className="flex flex-col gap-10 md:mt-40 md:gap-12">
+            <StatCard chip="Per lakh women" icon={UsersThreeIcon} tone="teal" rotate={-5} caption="the reported rate of crimes against women." delay={0.15}>
+              <p className="display-num text-ivory"><Counter to={PROBLEM.rate} decimals={1} /></p>
+            </StatCard>
+            <StatCard chip="No phone needed" icon={HandTapIcon} tone="violet" rotate={4} caption="press on the temple raises an alert, with live location and recording." delay={0.2}>
+              <p className="display-num text-gold-light">1</p>
+            </StatCard>
           </div>
         </div>
+        <p className="caption-5 mx-auto mt-10 max-w-[1200px] text-ivory/30">Source: {PROBLEM.source}.</p>
       </div>
     </section>
   );

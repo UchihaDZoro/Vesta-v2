@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { NAV } from "../data/content";
 import { EASE } from "./ui";
+import { lockScroll } from "./SmoothScroll";
 
-export function Wordmark({ dark = false }: { dark?: boolean }) {
+export function Wordmark({ dark = true }: { dark?: boolean }) {
   return (
-    <a href="#top" className="flex items-center gap-2" aria-label="VESTA home">
+    <a href="#top" className="flex shrink-0 items-center gap-2" aria-label="VESTA home">
       <img src="/media/logo.webp" alt="" width={32} height={32} className="h-8 w-8 rounded-full" />
-      <span className={`title-4 font-semibold tracking-[0.3em] ${dark ? "text-ivory" : "text-ink"}`}>VESTA</span>
+      <span className={`font-display text-[15px] font-medium tracking-[0.28em] ${dark ? "text-ivory" : "text-ink"}`}>VESTA</span>
     </a>
   );
 }
@@ -27,90 +28,108 @@ function Toggle({ open }: { open: boolean }) {
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("top");
-  const [dark, setDark] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [hover, setHover] = useState(false);
+  const last = useRef(0);
+  const { scrollY } = useScroll();
 
-  // current section, and whether the bar sits over a dark section
+  // the bar folds its links away while reading down, and opens again on the way back up
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const dy = y - last.current;
+    if (Math.abs(dy) > 4) setCompact(y > 140 && dy > 0);
+    last.current = y;
+  });
+
   useEffect(() => {
     const els = Array.from(document.querySelectorAll<HTMLElement>("main section[id]"));
     const obs = new IntersectionObserver(
-      (entries) => entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        const el = e.target as HTMLElement;
-        setActive(el.id);
-        setDark(el.dataset.tone === "dark");
-      }),
-      { rootMargin: "-10% 0px -85% 0px" },
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive((e.target as HTMLElement).id)),
+      { rootMargin: "-45% 0px -50% 0px" },
     );
     els.forEach((el) => obs.observe(el));
     return () => obs.disconnect();
   }, []);
 
   useEffect(() => {
-    document.documentElement.style.overflow = open ? "hidden" : "";
+    lockScroll(open);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const bar = dark ? "bg-night/70 border-white/10 text-ivory" : "bg-ivory/75 border-line text-ink";
+  const folded = compact && !hover;
 
   return (
     <>
-      <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-        <nav
+      <header className="fixed inset-x-0 top-3 z-50 flex justify-center px-3 md:top-4">
+        <motion.nav
+          layout
+          transition={{ layout: { duration: 0.6, ease: EASE } }}
           aria-label="Main"
-          className={`flex w-full max-w-fit items-center gap-2 rounded-2xl border py-2 pl-3 pr-2 backdrop-blur-xl transition-colors duration-500 ${bar} max-lg:max-w-none max-lg:justify-between`}
+          onMouseEnter={() => setHover(true)}
+          onMouseLeave={() => setHover(false)}
+          className="glass flex items-center rounded-full !bg-[#141412]/75 py-1.5 pl-3 pr-1.5 text-ivory max-lg:w-full max-lg:justify-between"
         >
-          <Wordmark dark={dark} />
-          <ul className="ml-6 hidden items-center lg:flex">
-            {NAV.map((n) => {
-              const on = active === n.href.slice(1);
-              return (
-                <li key={n.href}>
-                  <a
-                    href={n.href}
-                    aria-current={on ? "true" : undefined}
-                    className={`title-4 relative block rounded-lg px-3 py-2 transition-colors duration-300 ${on ? "" : dark ? "text-ivory/60 hover:text-ivory" : "text-ink-soft hover:text-ink"}`}
-                  >
-                    {on && (
-                      <motion.span layoutId="nav-on" className={`absolute inset-0 -z-10 rounded-lg ${dark ? "bg-white/10" : "bg-ink/[0.06]"}`} transition={{ duration: 0.5, ease: EASE }} />
-                    )}
-                    {n.label}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-          <a href="#contact" className={`btn button-sm ml-4 hidden sm:inline-flex ${dark ? "btn-light" : "btn-primary"}`}>
+          <motion.div layout="position"><Wordmark /></motion.div>
+          <AnimatePresence initial={false}>
+            {!folded && (
+              <motion.ul
+                key="links"
+                className="hidden items-center overflow-hidden lg:flex"
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: "auto", opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: 0.6, ease: EASE }}
+              >
+                <li className="w-6" aria-hidden />
+                {NAV.map((n) => {
+                  const on = active === n.href.slice(1);
+                  return (
+                    <li key={n.href}>
+                      <a
+                        href={n.href}
+                        aria-current={on ? "true" : undefined}
+                        className={`title-4 relative block whitespace-nowrap rounded-full px-3 py-2 transition-colors duration-300 ${on ? "text-ivory" : "text-ivory/55 hover:text-ivory"}`}
+                      >
+                        {on && <motion.span layoutId="nav-on" className="absolute inset-0 -z-10 rounded-full bg-white/10" transition={{ duration: 0.5, ease: EASE }} />}
+                        {n.label}
+                      </a>
+                    </li>
+                  );
+                })}
+              </motion.ul>
+            )}
+          </AnimatePresence>
+          <motion.a layout="position" href="#contact" className="btn btn-gold button-sm ml-3 hidden sm:inline-flex">
             Investor enquiry <ArrowUpRightIcon size={14} weight="bold" />
-          </a>
+          </motion.a>
           <button
-            className="grid h-10 w-10 place-items-center rounded-lg lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-full lg:hidden"
             onClick={() => setOpen((o) => !o)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
           >
             <Toggle open={open} />
           </button>
-        </nav>
+        </motion.nav>
       </header>
 
       <AnimatePresence>
         {open && (
           <motion.div
-            className="fixed inset-0 z-40 flex flex-col bg-ivory/95 px-6 pb-8 pt-24 backdrop-blur-2xl lg:hidden"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4, ease: EASE }}
+            className="fixed inset-0 z-40 flex flex-col bg-night/90 px-6 pb-8 pt-24 backdrop-blur-2xl lg:hidden"
+            initial={{ clipPath: "circle(0% at 92% 4%)" }}
+            animate={{ clipPath: "circle(150% at 92% 4%)" }}
+            exit={{ clipPath: "circle(0% at 92% 4%)" }}
+            transition={{ duration: 0.7, ease: EASE }}
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
           >
             <ul className="flex flex-col">
               {NAV.map((n, i) => (
-                <motion.li key={n.href} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.06, 0.4), duration: 0.5, ease: EASE }}>
-                  <a href={n.href} onClick={() => setOpen(false)} className="heading-3 block border-b border-line py-3 text-ink">
+                <motion.li key={n.href} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + Math.min(i * 0.05, 0.35), duration: 0.5, ease: EASE }}>
+                  <a href={n.href} onClick={() => setOpen(false)} className="heading-3 block border-b border-white/10 py-3 text-ivory">
                     {n.label}
                   </a>
                 </motion.li>
@@ -119,10 +138,10 @@ export default function Navbar() {
             <motion.a
               href="#contact"
               onClick={() => setOpen(false)}
-              className="btn btn-lg btn-primary button-md mt-auto w-full"
+              className="btn btn-lg btn-gold button-md mt-auto w-full"
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.5, ease: EASE }}
+              transition={{ delay: 0.5, duration: 0.5, ease: EASE }}
             >
               Investor enquiry <ArrowUpRightIcon size={16} weight="bold" />
             </motion.a>

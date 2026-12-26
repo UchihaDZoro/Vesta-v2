@@ -1,20 +1,21 @@
+@import "@fontsource-variable/outfit/wght.css";
 @import "@fontsource-variable/geist/wght.css";
 @import "@fontsource-variable/geist-mono/wght.css";
 @import "tailwindcss";
 
 /*
  * VESTA design system.
- * One typeface (Geist), with Geist Mono only for numbers and data.
- * Colours come from the logo: ivory field, gold wings, teal hand, coral pulse, navy wordmark.
- * Backgrounds are flat. Sizes come from the Tailwind type scale through named text styles below.
+ * Display: Outfit, a geometric sans, set large and tight. Body and UI: Geist. Numbers and data: Geist Mono.
+ * Dark first, warm black with the logo's gold, teal and coral. Ivory sections arrive through liquid edges.
  */
 @theme {
+  --font-display: "Outfit Variable", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
-  --color-ivory: #fbf8f1;
-  --color-paper: #f3eee3;
-  --color-line: #e4dccb;
+  --color-ivory: #f7f3ea;
+  --color-paper: #efe9dc;
+  --color-line: #e2d9c6;
   --color-ink: #12283a;
   --color-ink-soft: #4d5b67;
   --color-mute: #66707c;
@@ -22,23 +23,24 @@
   --color-gold-light: #e2c784;
   --color-gold-deep: #8a6a26;
   --color-teal: #1f6b68;
+  --color-teal-light: #5fb3ad;
   --color-coral: #ef5b45;
-  --color-night: #131209;
+  --color-night: #0c0c0b;
+  --color-coal: #151513;
+  --color-smoke: #1d1d1a;
 
   --ease-base: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
-  html {
-    -webkit-text-size-adjust: 100%;
-    /* every section is one screen; the page always comes to rest on a section */
-    scroll-snap-type: y mandatory;
-    scroll-behavior: smooth;
-  }
+  html { -webkit-text-size-adjust: 100%; }
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  .lenis.lenis-stopped { overflow: hidden; }
   body {
     overflow-x: clip;
-    background: var(--color-ivory);
-    color: var(--color-ink);
+    background: var(--color-night);
+    color: var(--color-ivory);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -49,10 +51,9 @@
   :focus-visible {
     outline: 2px solid var(--color-gold);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: 6px;
   }
   @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
     *, *::before, *::after {
       animation-duration: 0.001ms !important;
       animation-iteration-count: 1 !important;
@@ -62,92 +63,102 @@
 }
 
 @layer components {
-  /* full width page grid: content uses the whole screen with an even gutter */
   .wrap {
     width: 100%;
-    padding-inline: 24px;
+    padding-inline: 20px;
     margin-inline: auto;
-    max-width: 1760px;
+    max-width: 1680px;
   }
   @media (min-width: 768px) { .wrap { padding-inline: 40px; } }
   @media (min-width: 1280px) { .wrap { padding-inline: 64px; } }
 
-  /* a section is exactly one screen and a snap point */
-  .panel {
-    position: relative;
-    min-height: 100svh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding-top: 80px;
-    padding-bottom: 40px;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-  }
-  @media (min-width: 768px) {
-    .panel { padding-top: 96px; padding-bottom: 48px; }
-  }
+  /* a section: generous, even rhythm; content decides the height */
+  .section { position: relative; padding-block: 96px; }
+  @media (min-width: 768px) { .section { padding-block: 144px; } }
+  /* kept for sections that should hold one screen */
+  .panel { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-block: 96px; }
+  @media (min-width: 768px) { .panel { padding-block: 128px; } }
 
-  /* ---- named text styles (guideline B1) ---- */
-  .heading-1 { font-size: 3rem; line-height: 1; font-weight: 600; letter-spacing: -0.04em; }
-  @media (min-width: 640px) { .heading-1 { font-size: 3.75rem; } }
-  @media (min-width: 1536px) { .heading-1 { font-size: 4.5rem; } }
-  .heading-2 { font-size: 1.875rem; line-height: 2.25rem; font-weight: 600; letter-spacing: -0.035em; }
-  @media (min-width: 640px) { .heading-2 { font-size: 2.25rem; line-height: 2.5rem; } }
-  @media (min-width: 768px) { .heading-2 { font-size: 3rem; line-height: 1; } }
-  .heading-3 { font-size: 1.875rem; line-height: 2.25rem; font-weight: 600; letter-spacing: -0.03em; }
-  @media (min-width: 768px) { .heading-3 { font-size: 2.25rem; line-height: 2.5rem; } }
-  .heading-5 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em; }
-  .heading-6 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.015em; }
+  /* ---- type: display face for headings, Geist for reading ---- */
+  .display-1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(3.25rem, 6.4vw, 7.5rem); line-height: 0.95; letter-spacing: -0.035em; }
+  .display-num { font-family: var(--font-display); font-weight: 500; font-size: clamp(3.5rem, 7vw, 7rem); line-height: 0.9; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  .heading-1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(3rem, 6vw, 6rem); line-height: 0.98; letter-spacing: -0.035em; }
+  .heading-2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(2.25rem, 4.6vw, 4.75rem); line-height: 1; letter-spacing: -0.03em; }
+  .heading-3 { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.875rem, 3vw, 3rem); line-height: 1.05; letter-spacing: -0.025em; }
+  .heading-5 { font-family: var(--font-display); font-weight: 500; font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.015em; }
+  .heading-6 { font-family: var(--font-display); font-weight: 500; font-size: 1.25rem; line-height: 1.75rem; letter-spacing: -0.01em; }
   .title-2 { font-size: 1.125rem; line-height: 1.75rem; font-weight: 500; letter-spacing: -0.01em; }
   .title-3 { font-size: 1rem; line-height: 1.5rem; font-weight: 500; }
   .title-4 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
   .body-2 { font-size: 1rem; line-height: 1.5rem; font-weight: 500; }
-  .body-3 { font-size: 1rem; line-height: 1.5rem; font-weight: 400; }
-  .body-lead { font-size: 1.125rem; line-height: 1.75rem; font-weight: 400; }
-  .body-6 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; }
-  .button-md { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
-  .button-sm { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
-  .caption-3 { font-size: 0.75rem; line-height: 1rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .body-3 { font-size: 1rem; line-height: 1.6; font-weight: 400; }
+  .body-lead { font-size: clamp(1.0625rem, 1.25vw, 1.25rem); line-height: 1.55; font-weight: 400; }
+  .body-6 { font-size: 0.875rem; line-height: 1.4rem; font-weight: 400; }
+  .button-md { font-size: 0.9375rem; line-height: 1.5rem; font-weight: 500; }
+  .button-sm { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+  .caption-3 { font-size: 0.75rem; line-height: 1rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
   .caption-5 { font-size: 0.75rem; line-height: 1rem; font-weight: 400; }
 
-  /* hero heading: left to right tone on the text only (guideline B5) */
   .tone-light {
-    background: linear-gradient(90deg, #12283a 0%, #66707c 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    background: linear-gradient(90deg, #12283a 0%, #5d6875 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
   }
   .tone-dark {
-    background: linear-gradient(90deg, #ffffff 0%, #9b9b9b 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    background: linear-gradient(90deg, #ffffff 0%, #a7a39a 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
   }
 
-  /* ---- buttons with full state set (guideline B9) ---- */
+  /* ---- buttons: pills, full state set ---- */
   .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border-radius: 8px;
-    white-space: nowrap;
-    transition: background-color 300ms var(--ease-base), color 300ms var(--ease-base), transform 300ms var(--ease-base);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 8px 16px; border-radius: 999px; white-space: nowrap;
+    transition: background-color 300ms var(--ease-base), color 300ms var(--ease-base), transform 300ms var(--ease-base), border-color 300ms var(--ease-base);
   }
-  .btn:active { transform: scale(0.98); }
-  .btn-lg { padding: 12px 16px; border-radius: 12px; }
+  .btn:active { transform: scale(0.97); }
+  .btn-lg { padding: 14px 24px; }
   .btn-primary { background: var(--color-ink); color: var(--color-ivory); }
   .btn-primary:hover { background: #1c3a52; }
   .btn-light { background: var(--color-ivory); color: var(--color-ink); }
   .btn-light:hover { background: #ffffff; }
+  .btn-gold { background: var(--color-gold-light); color: #14120b; }
+  .btn-gold:hover { background: #ecd49b; }
+  .btn-ghost { border: 1px solid rgba(255,255,255,0.16); color: var(--color-ivory); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
   .btn-quiet { color: var(--color-ink); }
   .btn-quiet:hover { background: rgba(18, 40, 58, 0.06); }
 
-  /* hairline surfaces, no glow */
+  /* ---- surfaces ---- */
   .surface { background: #ffffff; border: 1px solid var(--color-line); }
-  .surface-dark { border: 1px solid rgba(255, 255, 255, 0.1); }
+  .surface-dark { background: var(--color-coal); border: 1px solid rgba(255, 255, 255, 0.07); }
+  /* glass: frosted, hairline edge, a lit top rim */
+  .glass {
+    background: rgba(255, 255, 255, 0.06);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 48px -24px rgba(0, 0, 0, 0.6);
+  }
+  .glass-light {
+    background: rgba(255, 255, 255, 0.62);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 24px 48px -28px rgba(18, 40, 58, 0.35);
+  }
+}
+
+/* slow drift for the liquid colour fields behind glass */
+@keyframes drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(8%, -6%) scale(1.12); }
+}
+@keyframes drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1.05); }
+  50% { transform: translate(-10%, 8%) scale(0.92); }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
 }
 
 @keyframes fadeUp {

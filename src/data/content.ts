@@ -7,10 +7,9 @@ export const COMPANY = {
 };
 
 export const NAV = [
-  { label: "Build", href: "#build" },
   { label: "Product", href: "#product" },
   { label: "How it works", href: "#how" },
-  { label: "Engineering", href: "#engineering" },
+  { label: "Inside", href: "#inside" },
   { label: "Progress", href: "#progress" },
   { label: "Team", href: "#team" },
   { label: "FAQ", href: "#faq" },

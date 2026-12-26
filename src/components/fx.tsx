@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useInView, useReducedMotion, useScroll } from "motion/react";
 
 type P = { x: number; y: number; hx: number; hy: number; vx: number; vy: number; sx: number; sy: number; c: string; s: number };
@@ -31,6 +31,7 @@ export function ParticleText({ text, className = "", font = "600 180px 'Geist Va
     let stopRef = () => false;
 
     const build = async () => {
+      await document.fonts.load(font).catch(() => {});
       await document.fonts.ready;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = cv.clientWidth; h = cv.clientHeight;
@@ -108,31 +109,3 @@ export function ParticleText({ text, className = "", font = "600 180px 'Geist Va
     </div>
   );
 }
-
-/** Slowly drifting gold dust on a canvas, for dark backgrounds. */
-
-/** Colours for the build agents, all from the logo. */
-export const AGENT_COLORS = { ink: "#12283a", teal: "#1f6b68", coral: "#ef5b45", gold: "#b8913f" } as const;
-
-/**
- * A collaborator style cursor with a name tag, used by the build agents.
- * Positioned by its parent through transforms only.
- */
-export const AgentCursor = forwardRef<HTMLDivElement, { name: string; color: string; className?: string }>(
-  function AgentCursor({ name, color, className = "" }, ref) {
-    return (
-      <div ref={ref} aria-hidden className={`pointer-events-none absolute left-0 top-0 z-30 will-change-transform ${className}`}>
-        <svg width="20" height="22" viewBox="0 0 20 22" className="block drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
-          <path d="M2 1.5 L2 18 L6.6 13.9 L9.6 20.4 L12.7 19 L9.8 12.6 L16 12.4 Z" fill={color} stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
-        </svg>
-        <span
-          data-tag
-          className="caption-5 ml-4 -mt-1 inline-block whitespace-nowrap rounded-md px-2 py-0.5 font-medium text-white"
-          style={{ background: color }}
-        >
-          {name}
-        </span>
-      </div>
-    );
-  },
-);

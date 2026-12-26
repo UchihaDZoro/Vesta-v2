@@ -65,11 +65,13 @@ export default function Contact() {
   }
 
   return (
-    <section id="contact" data-tone="dark" className="panel bg-night text-ivory">
-      <div className="wrap grid gap-10 lg:grid-cols-12">
+    <section id="contact" data-tone="dark" className="section bg-night text-ivory">
+      <div className="wrap">
+      <div className="relative grid gap-10 overflow-hidden rounded-[40px] border border-white/[0.06] bg-gradient-to-br from-[#1b1b18] to-[#0f0f0e] p-6 md:p-12 lg:grid-cols-12 lg:p-16">
+        <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 h-[480px] w-[480px] rounded-full bg-gold/10 blur-[120px]" />
         <div className="flex flex-col justify-center lg:col-span-5">
           <Label dark>Contact</Label>
-          <Lines lines={["Help us make safety", "something you wear."]} className="heading-2 mt-4" lineClass="tone-dark" />
+          <Lines lines={["Build safety", "with us."]} className="heading-1 mt-4" lineClass="tone-dark" />
           <Reveal delay={0.1}>
             <p className="body-3 mt-4 max-w-[480px] text-ivory/60">
               We are speaking with investors, institutions and pilot partners. Tell us a little about yourself and a
@@ -89,7 +91,7 @@ export default function Contact() {
         </div>
 
         <Reveal delay={0.1} className="lg:col-span-7">
-          <div className="surface-dark rounded-2xl p-6 md:p-8">
+          <div className="rounded-[28px] border border-white/[0.08] bg-white/[0.03] p-6 md:p-8">
             <AnimatePresence mode="wait">
               {state === "sent" ? (
                 <motion.div key="ok" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="grid min-h-[400px] place-items-center text-center" role="status">
@@ -142,6 +144,7 @@ export default function Contact() {
             </AnimatePresence>
           </div>
         </Reveal>
+      </div>
       </div>
     </section>
   );
