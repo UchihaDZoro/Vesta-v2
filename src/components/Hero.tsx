@@ -137,6 +137,8 @@ export default function Hero() {
   const [paused, setPaused] = useState(false);
   const { w, h } = useViewport();
   const mobile = w < 768;
+  // the landscape film is cropped on squarish or tall screens, so those get the portrait cut with centred text
+  const tall = mobile || w / h < 1.25;
 
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const p = useSpring(scrollYProgress, SCROLL_SPRING);
@@ -206,11 +208,11 @@ export default function Hero() {
             transition={{ duration: 1.4, ease: EASE, delay: 0.3 }}
           >
             <video
-              key={mobile ? "p" : "l"}
+              key={tall ? "p" : "l"}
               ref={video}
               className="absolute inset-0 h-full w-full object-cover"
-              src={mobile ? "/media/vesta-film-portrait.mp4" : "/media/vesta-film.mp4"}
-              poster={mobile ? "/media/vesta-film-portrait.webp" : "/media/vesta-film.webp"}
+              src={tall ? "/media/vesta-film-portrait.mp4" : "/media/vesta-film.mp4"}
+              poster={tall ? "/media/vesta-film-portrait.webp" : "/media/vesta-film.webp"}
               autoPlay
               muted
               loop

@@ -11,7 +11,8 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import GlassesModel from "../three/GlassesModel";
-import { AreaChart, RiskRing, RouteMap, waveHeights } from "../components/viz";
+import { RiskRing, waveHeights } from "../components/viz";
+import NavMap from "../components/NavMap";
 import "../index.css";
 
 const q = new URLSearchParams(location.search);
@@ -210,69 +211,133 @@ function ListenScene({ t }: { t: number }) {
   );
 }
 
+const SIG = [["Location", "Quiet street"], ["Movement", "Sudden stop"], ["Physiological", "Heart rate up"], ["Context", "Late, low light"]];
+
 function RiskScene({ t }: { t: number }) {
-  const p = io(S.risk[0] + 0.2, S.risk[0] + 2.0, t);
+  const a = S.risk[0];
+  const p = io(a + 0.2, a + 1.3, t);
+  const step = t < a + 1.25 ? -1 : Math.floor((t - a - 1.25) / 0.3);
+  const active = step < 0 ? undefined : step < 4 ? step : undefined;
+  const all = step >= 4;
   const size = PORTRAIT ? W * 0.62 : 700 * U;
-  const sig = [["Location", "Quiet street"], ["Movement", "Sudden stop"], ["Physiological", "Elevated"], ["Context", "Late, low light"]];
   return (
     <>
       <div style={{ position: "absolute", width: size, height: size, ...(PORTRAIT ? { left: (W - size) / 2, top: H * 0.25 } : { right: 160 * U, top: (H - size) / 2 }), transform: `rotate(${(1 - p) * -40}deg)` }}>
-        <RiskRing p={p} id="film-rr" center={p > 0.85 ? "Elevated" : "Risk picture"} />
+        <RiskRing p={p} id="film-rr" spin={(t - a) * 10} active={active}
+          center={active !== undefined ? SIG[active][0] : all ? "Elevated" : "Risk picture"}
+          sub={active !== undefined ? SIG[active][1] : all ? "All signals combined" : undefined} />
       </div>
       {!PORTRAIT && (
         <div style={{ position: "absolute", left: 120 * U, top: 150 * U, display: "flex", flexDirection: "column", gap: 12 * U }}>
-          {sig.map(([l, v], i) => {
-            const k = out(S.risk[0] + 0.6 + i * 0.15, S.risk[0] + 1.1 + i * 0.15, t);
+          {SIG.map(([l, v], i) => {
+            const k = out(a + 0.5 + i * 0.12, a + 1.0 + i * 0.12, t);
+            const on = active === i || all;
             return (
-              <div key={l} style={{ display: "flex", gap: 20 * U, alignItems: "center", width: 440 * U, padding: `${16 * U}px ${22 * U}px`, borderRadius: 18 * U, background: "#151515", border: "1px solid rgba(255,255,255,0.07)", opacity: k, transform: `translateX(${(1 - k) * -40 * U}px)`, fontFamily: MONO, fontSize: 19 * U }}>
-                <span style={{ color: "rgba(255,255,255,0.5)" }}>{l}</span><span style={{ marginLeft: "auto", color: "#fff" }}>{v}</span>
+              <div key={l} style={{ display: "flex", gap: 20 * U, alignItems: "center", width: 440 * U, padding: `${16 * U}px ${22 * U}px`, borderRadius: 18 * U, background: on ? "#1d1d1d" : "#151515", border: `1px solid ${on ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.07)"}`, opacity: k, transform: `translateX(${(1 - k) * -40 * U + (active === i ? 12 * U : 0)}px)`, fontFamily: MONO, fontSize: 19 * U }}>
+                <span style={{ color: on ? "#fff" : "rgba(255,255,255,0.5)" }}>{l}</span><span style={{ marginLeft: "auto", color: "#fff" }}>{v}</span>
               </div>
             );
           })}
         </div>
       )}
-      <Caption t={t} a={S.risk[0] + 0.5} b={S.risk[1]} label="Multimodal risk assessment" text="It reads the risk." pos={capPos} />
+      <Caption t={t} a={a + 0.5} b={S.risk[1]} label="Multimodal risk assessment" text="It reads the risk." pos={capPos} />
     </>
   );
 }
 
+function Chips() {
+  const c = (dot: string, text: string) => (
+    <span style={{ display: "flex", alignItems: "center", gap: 10 * U, padding: `${10 * U}px ${18 * U}px`, borderRadius: 99, background: "rgba(0,0,0,0.8)", color: "#fff", fontFamily: MONO, fontSize: 17 * U }}>
+      <span style={{ width: 10 * U, height: 10 * U, borderRadius: 99, background: dot }} />{text}
+    </span>
+  );
+  return <div style={{ display: "flex", gap: 10 * U, flexWrap: "wrap" }}>{c("#ff5c8a", "Direct, through quiet lanes")}{c("#3aa8ff", "Safer, along main roads")}</div>;
+}
+
 function RouteScene({ t }: { t: number }) {
-  const p = io(S.route[0] + 0.15, S.route[1] - 0.4, t);
-  const push = 1.14 - 0.14 * io(S.route[0], S.route[1], t);
+  const a = S.route[0];
+  const p = io(a + 0.15, a + 1.7, t);
+  const time = Math.max(0, t - a - 1.6) * 1.8;
+  const push = 1.12 - 0.12 * io(a, S.route[1], t);
+  const credit = <span style={{ position: "absolute", right: 16 * U, bottom: 10 * U, fontFamily: MONO, fontSize: 14 * U, color: "rgba(255,255,255,0.4)" }}>© OpenStreetMap contributors</span>;
   if (PORTRAIT) {
-    const cw = W * 0.9, ch = cw * 0.68;
+    const cw = W * 0.9, ch = cw * 0.8;
     return (
       <>
-        <div style={{ position: "absolute", left: (W - cw) / 2, top: H * 0.23, width: cw, height: ch, borderRadius: 36 * U, overflow: "hidden", border: "1px solid rgba(255,255,255,0.08)" }}>
-          <div style={{ position: "absolute", inset: 0, transform: `scale(${push})` }}><RouteMap p={p} className="block h-full w-full" /></div>
+        <div style={{ position: "absolute", left: (W - cw) / 2, top: H * 0.2, width: cw, height: ch, borderRadius: 36 * U, overflow: "hidden", border: "1px solid rgba(255,255,255,0.08)" }}>
+          <div style={{ position: "absolute", inset: 0, transform: `scale(${push})` }}><NavMap p={p} time={time} legend={false} className="h-full w-full" /></div>
+          <div style={{ position: "absolute", left: 18 * U, top: 18 * U, opacity: out(a + 0.6, a + 1, t) }}><Chips /></div>
+          {credit}
         </div>
-        <Caption t={t} a={S.route[0] + 0.7} b={S.route[1]} label="Safer route recommendations" text="It finds the safer way." pos={capPos} />
+        <Caption t={t} a={a + 0.7} b={S.route[1]} label="Safer route recommendations" text="It finds the safer way." pos={capPos} />
       </>
     );
   }
   return (
     <>
-      <div style={{ position: "absolute", inset: 0, transform: `scale(${push})` }}>
-        <RouteMap p={p} className="block h-full w-full" />
-      </div>
+      <div style={{ position: "absolute", inset: 0, transform: `scale(${push})` }}><NavMap p={p} time={time} legend={false} className="h-full w-full" /></div>
       <div style={{ position: "absolute", inset: 0, background: "linear-gradient(170deg,rgba(10,10,10,0.92) 0%,rgba(10,10,10,0) 38%)" }} />
-      <Caption t={t} a={S.route[0] + 0.7} b={S.route[1]} label="Safer route recommendations" text="It finds the safer way." pos={{ left: 120 * U, top: 100 * U }} />
+      <Caption t={t} a={a + 0.7} b={S.route[1]} label="Safer route recommendations" text="It finds the safer way." pos={{ left: 120 * U, top: 100 * U }} />
+      <div style={{ position: "absolute", left: 120 * U, bottom: 90 * U, opacity: out(a + 0.9, a + 1.3, t) }}><Chips /></div>
+      {credit}
     </>
+  );
+}
+
+/** Phone on the lock screen; the island opens into the missed check-in, then contacts confirm one by one. */
+function Phone({ t, a, h }: { t: number; a: number; h: number }) {
+  const w = h * 0.49;
+  const o = io(a + 0.45, a + 0.85, t);
+  const iw = w * 0.36 + (w * 0.9 - w * 0.36) * o, ih = h * 0.055 + (h * 0.3 - h * 0.055) * o;
+  const people = [["M", "#e2c784"], ["A", "#7fd3cb"], ["R", "#a89bff"]];
+  const fs = h / 640;
+  return (
+    <div style={{ width: w, height: h, borderRadius: w * 0.17, border: `${7 * fs}px solid #2a2a2a`, background: "#000", padding: 6 * fs, boxShadow: "0 60px 90px -40px rgba(0,0,0,1)" }}>
+      <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: w * 0.14, overflow: "hidden", background: "conic-gradient(from 210deg at 40% 60%, #b8913f, #2f8f88, #5b45e0, #e2412b, #b8913f)" }}>
+        <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.25)" }} />
+        <div style={{ position: "absolute", left: 0, right: 0, top: h * 0.36, textAlign: "center", fontFamily: FONT, fontWeight: 500, fontSize: 92 * fs, color: "rgba(255,255,255,0.9)" }}>21:47</div>
+        <div style={{ position: "absolute", left: "50%", top: 14 * fs, transform: "translateX(-50%)", width: iw, height: ih, borderRadius: 26 * fs + o * 24 * fs, background: "#000", overflow: "hidden", color: "#fff" }}>
+          <div style={{ padding: 20 * fs, opacity: io(a + 0.75, a + 1.0, t), fontFamily: MONO }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 * fs }}>
+              <span style={{ width: 44 * fs, height: 44 * fs, borderRadius: 99, background: "#ef5b45", display: "grid", placeItems: "center", fontSize: 22 * fs }}>!</span>
+              <span style={{ flex: 1, fontSize: 21 * fs, fontWeight: 600 }}>Missed check-in</span>
+              <span style={{ fontSize: 16 * fs, color: "#ef5b45" }}>now</span>
+            </div>
+            <div style={{ marginTop: 12 * fs, fontSize: 16 * fs, color: "rgba(255,255,255,0.6)" }}>Your circle has your live location</div>
+            <div style={{ marginTop: 14 * fs, height: 8 * fs, borderRadius: 99, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}>
+              <div style={{ width: `${io(a + 0.9, a + 1.8, t) * 100}%`, height: "100%", background: "#ef5b45", borderRadius: 99 }} />
+            </div>
+            <div style={{ marginTop: 14 * fs, display: "flex", gap: 8 * fs }}>
+              {people.map(([i, c], j) => {
+                const ok = t > a + 1.1 + j * 0.25;
+                return <span key={i} style={{ width: 40 * fs, height: 40 * fs, borderRadius: 99, background: c, color: "#111", display: "grid", placeItems: "center", fontSize: 17 * fs, fontWeight: 700, boxShadow: ok ? `0 0 0 ${3 * fs}px #7fd3cb` : "none" }}>{i}</span>;
+              })}
+              <span style={{ marginLeft: "auto", alignSelf: "center", fontSize: 14 * fs, padding: `${6 * fs}px ${12 * fs}px`, borderRadius: 99, background: "rgba(255,255,255,0.1)" }}>Live</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
 function CircleScene({ t }: { t: number }) {
   const a = S.circle[0];
   const people = [["M", "Mother", "#e2c784"], ["A", "Aisha", "#7fd3cb"], ["R", "Rahul", "#a89bff"]];
-  const panelW = PORTRAIT ? W * 0.8 : 560 * U;
-  const pos: CSSProperties = PORTRAIT ? { left: (W - panelW) / 2, top: H * 0.24 } : { right: 160 * U, top: 170 * U };
+  const rise = out(a + 0.1, a + 0.7, t);
+  if (PORTRAIT) {
+    const ph = H * 0.4;
+    return (
+      <>
+        <div style={{ position: "absolute", left: (W - ph * 0.49) / 2, top: H * 0.17 + (1 - rise) * 60 * U }}><Phone t={t} a={a} h={ph} /></div>
+        <Caption t={t} a={a + 0.5} b={S.circle[1]} label="Live journey tracking" text="Your people know." pos={{ left: 0, right: 0, top: H * 0.64 }} />
+      </>
+    );
+  }
   return (
     <>
-      <div style={{ position: "absolute", width: panelW, ...pos, display: "flex", flexDirection: "column", gap: 12 * U }}>
-        <div style={{ padding: `${18 * U}px ${22 * U}px`, borderRadius: 22 * U, background: "#151515", border: "1px solid rgba(255,255,255,0.07)", opacity: out(a + 0.3, a + 0.7, t) }}>
-          <div style={{ fontFamily: MONO, fontSize: 17 * U, color: "rgba(255,255,255,0.55)", display: "flex", justifyContent: "space-between" }}><span>Live journey</span><span style={{ color: "#7fd3cb" }}>ETA 14 min</span></div>
-          <AreaChart id="film-j" p={io(a + 0.4, a + 1.8, t)} values={[0.05, 0.16, 0.28, 0.4, 0.52, 0.66, 0.78]} labels={["21:00", "21:05", "21:10", "21:15"]} unit="%" color="#7fd3cb" height={120} />
-        </div>
+      <div style={{ position: "absolute", left: W * 0.47, top: 150 * U + (1 - rise) * 80 * U }}><Phone t={t} a={a} h={760 * U} /></div>
+      <div style={{ position: "absolute", right: 140 * U, top: 300 * U, width: 400 * U, display: "flex", flexDirection: "column", gap: 12 * U }}>
         {people.map(([i, n, c], j) => {
           const k = out(a + 0.6 + j * 0.2, a + 1.0 + j * 0.2, t);
           const ok = t > a + 1.1 + j * 0.25;
@@ -285,7 +350,7 @@ function CircleScene({ t }: { t: number }) {
           );
         })}
       </div>
-      <Caption t={t} a={a + 0.5} b={S.circle[1]} label="Live journey tracking" text="Your people know." pos={PORTRAIT ? { left: 0, right: 0, top: H * 0.64 } : capPos} />
+      <Caption t={t} a={a + 0.5} b={S.circle[1]} label="Live journey tracking" text="Your people know." pos={capPos} />
     </>
   );
 }
@@ -337,7 +402,7 @@ function Film() {
         </div>
         <div style={{ position: "absolute", inset: 0, zIndex: 3, visibility: inListen ? "visible" : "hidden" }}><ListenScene t={t} /></div>
         <Layer k="risk" t={t} z={4}><RiskScene t={t} /></Layer>
-        <Layer k="route" t={t} z={5} bg={PORTRAIT ? "#0a0a0a" : "#24272b"}><RouteScene t={t} /></Layer>
+        <Layer k="route" t={t} z={5} bg={PORTRAIT ? "#0a0a0a" : "#151c24"}><RouteScene t={t} /></Layer>
         <Layer k="circle" t={t} z={6}><CircleScene t={t} /></Layer>
         <div style={{ position: "absolute", inset: 0, zIndex: 8, visibility: inEnd ? "visible" : "hidden" }}><EndScene t={t} /></div>
       </div>

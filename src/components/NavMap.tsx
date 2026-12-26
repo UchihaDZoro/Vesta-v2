@@ -32,12 +32,13 @@ const line = (pts: Pt[]) => pts.map((p) => p.join(",")).join(" ");
  * p draws both routes in; once drawn, a navigation arrow travels the safer route on a loop and the
  * lanes on the direct route pulse as higher risk.
  */
-export default function NavMap({ p, className = "", tilt = false }: { p: number; className?: string; tilt?: boolean }) {
+export default function NavMap({ p, className = "", tilt = false, time, legend = true }: { p: number; className?: string; tilt?: boolean; time?: number; legend?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const t = useClock(ref);
+  const live = useClock(ref);
+  const t = time ?? live;
   const a = ease(win(p, 0.05, 0.5)), b = ease(win(p, 0.3, 0.8));
   const loop = (t % 9) / 9;
-  const [nx, ny, nh] = at(SAFE, CS, ease(loop * 1.08));
+  const [nx, ny, nh] = at(SAFE, CS, ease(Math.min(1, loop * 1.08)));
   const zones = [0.28, 0.52, 0.78].map((f) => at(FAST, CF, f));
   const pulse = (o: number) => 0.5 + 0.5 * Math.sin(t * 2.2 + o);
   const tagF = at(FAST, CF, 0.62), tagS = at(SAFE, CS, 0.4);
@@ -73,7 +74,7 @@ export default function NavMap({ p, className = "", tilt = false }: { p: number;
           <Tag x={tagS[0]} y={tagS[1] - 34} o={win(p, 0.75, 0.9)}>{`${Math.round((routes.safeLen * M_PER_UNIT) / 80)} min walk · main roads`}</Tag>
         </svg>
       </div>
-      <span className="absolute bottom-2 right-3 text-[10px] text-white/35">© OpenStreetMap contributors</span>
+      {legend && <span className="absolute bottom-2 right-3 text-[10px] text-white/35">© OpenStreetMap contributors</span>}
     </div>
   );
 }
