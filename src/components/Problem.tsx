@@ -1,20 +1,17 @@
 import { MARQUEE, PROBLEM } from "../data/content";
 import { Counter, Eyebrow, PulseLine, Reveal, SplitHeading } from "./ui";
-import { Dust, ParticleText, Sheet } from "./fx";
+import { Dust, ParticleText, Sheet, VelocityMarquee } from "./fx";
 
 function Marquee() {
-  const items = [...MARQUEE, ...MARQUEE];
   return (
-    <div className="relative overflow-hidden border-b border-white/10 py-5 [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
-      <div className="flex w-max animate-marquee gap-10 hover:[animation-play-state:paused]">
-        {items.map((m, i) => (
-          <span key={i} aria-hidden={i >= MARQUEE.length} className="flex items-center gap-10 whitespace-nowrap text-[15px] font-medium tracking-[-0.01em] text-ivory/70">
-            {m}
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M7 0 L8.4 5.6 L14 7 L8.4 8.4 L7 14 L5.6 8.4 L0 7 L5.6 5.6Z" fill="#e2c784" /></svg>
-          </span>
-        ))}
-      </div>
-    </div>
+    <VelocityMarquee base={60} className="border-b border-white/10 py-5 [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
+      {MARQUEE.map((m, i) => (
+        <span key={i} className="flex items-center gap-10 whitespace-nowrap pr-10 text-[15px] font-medium tracking-[-0.01em] text-ivory/70">
+          {m}
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M7 0 L8.4 5.6 L14 7 L8.4 8.4 L7 14 L5.6 8.4 L0 7 L5.6 5.6Z" fill="#e2c784" /></svg>
+        </span>
+      ))}
+    </VelocityMarquee>
   );
 }
 

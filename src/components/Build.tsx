@@ -1,6 +1,6 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
-import { motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "motion/react";
-import { Check, Loader2 } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { animate, motion, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "motion/react";
+import { Check, Loader2, RotateCcw } from "lucide-react";
 import { Eyebrow, SplitHeading } from "./ui";
 
 const BuildScene = lazy(() => import("../three/BuildScene"));
@@ -23,8 +23,24 @@ const LOG = [
 
 export default function Build() {
   const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const p = useSpring(useTransform(scrollYProgress, [0.04, 0.92], [0, 1], { clamp: true }), { stiffness: 70, damping: 22, mass: 0.6 });
+  // the build plays by itself: assembles when the section arrives, comes apart when it leaves
+  const p = useMotionValue(0);
+  const here = useInView(ref, { amount: 0.6 });
+  const reduce = useReducedMotion();
+  const [run, setRun] = useState(0);
+  const [mode, setMode] = useState<"assemble" | "disassemble">("assemble");
+  useEffect(() => {
+    if (reduce) { p.set(here ? 1 : 0); return; }
+    if (here) {
+      setMode("assemble");
+      const c = animate(p, 1, { duration: 6.2 * (1 - p.get()) + 0.4, ease: [0.45, 0.05, 0.35, 1] });
+      return () => c.stop();
+    }
+    setMode("disassemble");
+    const c = animate(p, 0, { duration: 1.6 * p.get() + 0.2, ease: [0.55, 0, 0.45, 1] });
+    return () => c.stop();
+  }, [here, run, reduce, p]);
+  const replay = () => { p.set(0); setRun((n) => n + 1); };
   const [v, setV] = useState(0);
   useMotionValueEvent(p, "change", (x) => setV(Math.round(x * 200) / 200));
   const bar = useTransform(p, (x) => `${x * 100}%`);
@@ -34,8 +50,8 @@ export default function Build() {
   const parts = Math.min(11, LOG.slice(1, 12).filter((l) => v >= l.at + 0.1).length);
 
   return (
-    <section id="build" ref={ref} className="relative h-[460vh] bg-ivory" aria-label="VESTA assembling itself">
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
+    <section id="build" ref={ref} className="snap-section relative h-[100svh] min-h-[640px] bg-ivory" aria-label="VESTA assembling itself">
+      <div className="relative h-full overflow-hidden">
         {/* backdrop: warm light, blueprint grid, gold rings */}
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(55%_60%_at_55%_50%,#fff6df_0%,rgba(251,248,241,0)_70%)]" />
         <div aria-hidden className="absolute inset-0 opacity-[0.35] [background-image:linear-gradient(rgba(184,145,63,0.18)_1px,transparent_1px),linear-gradient(90deg,rgba(184,145,63,0.18)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(60%_60%_at_55%_50%,#000,transparent)]" />
@@ -49,7 +65,7 @@ export default function Build() {
             <Eyebrow>The build</Eyebrow>
             <SplitHeading text="Watch VESTA *build itself.*" className="display mt-5 text-[clamp(40px,5.2vw,76px)] text-ink" />
             <p className="mt-5 hidden max-w-sm text-[16px] leading-relaxed text-ink-soft md:block">
-              Scroll to assemble every part we have designed, from the two custom boards to the frame that hides them.
+              Every part we have designed, from the two custom boards to the frame that hides them, assembling on its own.
             </p>
           </div>
 
@@ -61,9 +77,14 @@ export default function Build() {
                   <span className="h-2.5 w-2.5 rounded-full bg-coral/80" />
                   <span className="h-2.5 w-2.5 rounded-full bg-gold/70" />
                   <span className="h-2.5 w-2.5 rounded-full bg-teal/70" />
-                  <span className="ml-2 font-mono text-[12px] text-ink-soft">vesta-agent · assemble</span>
+                  <span className="ml-2 font-mono text-[12px] text-ink-soft">vesta-agent · {mode}</span>
                 </div>
-                <span className="font-mono text-[12px] tabular-nums text-ink">{Math.round(v * 100)}%</span>
+                <span className="flex items-center gap-3">
+                  <span className="font-mono text-[12px] tabular-nums text-ink">{Math.round(v * 100)}%</span>
+                  <button type="button" onClick={replay} aria-label="Replay the build" className="grid h-6 w-6 place-items-center rounded-full text-ink-soft transition hover:bg-white hover:text-ink">
+                    <RotateCcw size={12} />
+                  </button>
+                </span>
               </div>
               <ul className="h-[188px] space-y-1.5 overflow-hidden px-5 py-4 font-mono text-[12.5px] md:h-[212px]" aria-live="off">
                 {shown.map((l) => {

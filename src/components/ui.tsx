@@ -1,3 +1,4 @@
+import { Scramble } from "./fx";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import {
   animate,
@@ -119,7 +120,7 @@ export function Eyebrow({ children, light = false }: { children: ReactNode; ligh
   return (
     <div className={`flex items-center gap-3 ${light ? "text-gold-light" : ""}`}>
       <span className={`h-px w-8 ${light ? "bg-gold-light/60" : "bg-gold"}`} />
-      <span className={`eyebrow ${light ? "!text-gold-light" : ""}`}>{children}</span>
+      <span className={`eyebrow ${light ? "!text-gold-light" : ""}`}>{typeof children === "string" ? <Scramble text={children} /> : children}</span>
     </div>
   );
 }

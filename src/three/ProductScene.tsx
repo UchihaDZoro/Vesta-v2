@@ -28,6 +28,7 @@ function Turntable({ focus, xray, simple, labelRef }: { focus: string; xray: boo
       const x = (v.x * 0.5 + 0.5) * state.size.width;
       const y = (-v.y * 0.5 + 0.5) * state.size.height;
       el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`;
+      el.style.opacity = "1";
     }
   });
   return (
@@ -54,7 +55,7 @@ export default function ProductScene({ focus, xray, simple, label }: { focus: st
       <Stage className="absolute inset-0" camera={[0, 4, 31]} fov={28} shadowY={-4}>
         <Turntable focus={focus} xray={xray} simple={simple} labelRef={labelRef} />
       </Stage>
-      <div ref={labelRef} className="pointer-events-none absolute left-0 top-0 hidden sm:block" aria-hidden>
+      <div ref={labelRef} className="pointer-events-none absolute left-0 top-0 hidden opacity-0 transition-opacity duration-500 sm:block" aria-hidden>
         <div key={label} className="animate-[fadeUp_.5s_ease-out] whitespace-nowrap rounded-full border border-white/70 bg-white/85 px-3.5 py-1.5 text-[12px] font-semibold text-ink shadow-[0_12px_30px_-12px_rgba(18,40,58,0.5)] backdrop-blur-md">
           <span className="mr-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-coral align-middle" />
           {label}

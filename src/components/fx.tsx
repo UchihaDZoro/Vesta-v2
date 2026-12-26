@@ -1,5 +1,8 @@
-import { ReactNode, useEffect, useRef } from "react";
-import { motion, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import {
+  AnimatePresence, motion, useAnimationFrame, useInView, useMotionValue, useReducedMotion, useScroll, useSpring,
+  useTransform, useVelocity,
+} from "motion/react";
 import { EASE } from "./ui";
 
 const SHAPES = {
@@ -87,6 +90,7 @@ export function ParticleText({ text, className = "", font = "600 180px 'Geist Va
     let w = 0, h = 0, dpr = 1;
     const mouse = { x: -9999, y: -9999 };
     let gather = 0;
+    let stopRef = () => false;
 
     const build = async () => {
       await document.fonts.ready;
@@ -140,6 +144,7 @@ export function ParticleText({ text, className = "", font = "600 180px 'Geist Va
         ctx.fillStyle = p.c;
         ctx.fillRect(p.x, p.y, p.s, p.s);
       }
+      if (stopRef()) { running = false; return; }
       raf = requestAnimationFrame(tick);
     };
 
@@ -149,8 +154,14 @@ export function ParticleText({ text, className = "", font = "600 180px 'Geist Va
     cv.addEventListener("pointermove", onMove);
     cv.addEventListener("pointerleave", onLeave);
     window.addEventListener("resize", onResize);
-    build().then(() => { raf = requestAnimationFrame(tick); });
-    return () => { cancelAnimationFrame(raf); cv.removeEventListener("pointermove", onMove); cv.removeEventListener("pointerleave", onLeave); window.removeEventListener("resize", onResize); };
+    // only animate while the canvas is on (or near) the screen
+    let running = false, ready = false, onScreen = false;
+    const start = () => { if (running || !ready || !onScreen) return; running = true; last = performance.now(); raf = requestAnimationFrame(tick); };
+    const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) start(); }, { rootMargin: "120px" });
+    io.observe(cv);
+    stopRef = () => !onScreen;
+    build().then(() => { ready = true; start(); });
+    return () => { io.disconnect(); running = false; cancelAnimationFrame(raf); cv.removeEventListener("pointermove", onMove); cv.removeEventListener("pointerleave", onLeave); window.removeEventListener("resize", onResize); };
   }, [text, font, density, reduce, scrollYProgress, colors]);
 
   return (
@@ -171,7 +182,11 @@ export function Dust({ className = "", count = 70 }: { className?: string; count
     const dots = Array.from({ length: count }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.4, v: Math.random() * 0.00025 + 0.00008, p: Math.random() * 6 }));
     const size = () => { w = cv.clientWidth; h = cv.clientHeight; cv.width = w; cv.height = h; };
     size(); window.addEventListener("resize", size);
+    let on = false;
+    const io = new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) raf = requestAnimationFrame(t); });
+    io.observe(cv);
     const t = (time: number) => {
+      if (!on) return;
       ctx.clearRect(0, 0, w, h);
       for (const d of dots) {
         d.y -= d.v; if (d.y < -0.02) d.y = 1.02;
@@ -181,8 +196,101 @@ export function Dust({ className = "", count = 70 }: { className?: string; count
       }
       raf = requestAnimationFrame(t);
     };
-    raf = requestAnimationFrame(t);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", size); };
+    return () => { io.disconnect(); on = false; cancelAnimationFrame(raf); window.removeEventListener("resize", size); };
   }, [count, reduce]);
   return <canvas ref={ref} aria-hidden className={`pointer-events-none ${className}`} />;
+}
+
+/* ------------------------------------------------------------------ */
+/* Kinetic typography                                                  */
+/* ------------------------------------------------------------------ */
+
+/** Cycles through words; each letter flips over on its own hinge, staggered, like a split-flap board. */
+export function FlipText({ words, className = "", interval = 2600, start = true }: {
+  words: string[]; className?: string; interval?: number; start?: boolean;
+}) {
+  const [i, setI] = useState(0);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (!start || reduce) return;
+    const id = window.setInterval(() => setI((n) => (n + 1) % words.length), interval);
+    return () => window.clearInterval(id);
+  }, [start, reduce, interval, words.length]);
+  const word = words[i];
+  return (
+    <span className={`relative inline-grid [perspective:900px] ${className}`} aria-live="off">
+      <span className="sr-only">{words[0]}</span>
+      <AnimatePresence initial={false}>
+        <motion.span key={word} aria-hidden className="col-start-1 row-start-1 inline-flex whitespace-nowrap [transform-style:preserve-3d]"
+          initial="in" animate="show" exit="out">
+          {word.split("").map((ch, k) => (
+            <motion.span
+              key={k}
+              className="inline-block origin-[50%_60%] [backface-visibility:hidden]"
+              variants={{
+                in: { rotateX: -100, y: "0.35em", opacity: 0, filter: "blur(6px)" },
+                show: { rotateX: 0, y: "0em", opacity: 1, filter: "blur(0px)", transition: { duration: 0.75, ease: [0.22, 1, 0.36, 1], delay: 0.34 + k * 0.04 } },
+                out: { rotateX: 100, y: "-0.35em", opacity: 0, filter: "blur(6px)", transition: { duration: 0.32, ease: [0.55, 0, 0.75, 0], delay: k * 0.02 } },
+              }}
+            >
+              {ch === " " ? "\u00a0" : ch}
+            </motion.span>
+          ))}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>+*#";
+
+/** Decodes text from random glyphs when it scrolls into view. */
+export function Scramble({ text, className = "", speed = 28 }: { text: string; className?: string; speed?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, margin: "0px 0px -8% 0px" });
+  const reduce = useReducedMotion();
+  const [out, setOut] = useState(text);
+  useEffect(() => {
+    if (!inView || reduce) { setOut(text); return; }
+    let frame = 0;
+    const total = text.length + 10;
+    const id = window.setInterval(() => {
+      frame++;
+      setOut(text.split("").map((c, k) => (c === " " || k < frame - 10 ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join(""));
+      if (frame >= total) { window.clearInterval(id); setOut(text); }
+    }, speed);
+    return () => window.clearInterval(id);
+  }, [inView, reduce, text, speed]);
+  return <span ref={ref} className={className} aria-label={text}><span aria-hidden>{out}</span></span>;
+}
+
+/** Endless row that speeds up and leans with scroll velocity, and reverses with scroll direction. */
+export function VelocityMarquee({ children, base = 40, className = "" }: { children: ReactNode; base?: number; className?: string }) {
+  const x = useMotionValue(0);
+  const { scrollY } = useScroll();
+  const vel = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 });
+  const boost = useTransform(vel, [-2000, 0, 2000], [-5, 0, 5], { clamp: false });
+  const skew = useTransform(vel, [-2500, 0, 2500], [8, 0, -8]);
+  const dir = useRef(1);
+  const row = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const box = useRef<HTMLDivElement>(null);
+  const inView = useInView(box);
+  useAnimationFrame((_, delta) => {
+    if (reduce || !inView || !row.current) return;
+    const b = boost.get();
+    if (b < 0) dir.current = -1; else if (b > 0) dir.current = 1;
+    const half = row.current.scrollWidth / 2;
+    let v = x.get() - dir.current * (base / 1000) * delta * (1 + Math.abs(b));
+    if (v <= -half) v += half; if (v > 0) v -= half;
+    x.set(v);
+  });
+  return (
+    <div ref={box} className={`overflow-hidden ${className}`}>
+      <motion.div ref={row} style={{ x, skewX: skew }} className="flex w-max will-change-transform">
+        <div className="flex shrink-0">{children}</div>
+        <div className="flex shrink-0" aria-hidden>{children}</div>
+      </motion.div>
+    </div>
+  );
 }

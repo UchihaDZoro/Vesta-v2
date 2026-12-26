@@ -45,7 +45,7 @@ function Prim({ geometry, mat, position, rotation }: {
     if (mat === "pulse") return null;
     return <lineSegments geometry={edges!} material={mats.ghost} position={position} rotation={rotation} />;
   }
-  return <mesh geometry={geometry} material={mats[mat] as THREE.Material} position={position} rotation={rotation} castShadow receiveShadow />;
+  return <mesh geometry={geometry} material={mats[mat] as THREE.Material} position={position} rotation={rotation} />;
 }
 
 const box = (w: number, h: number, d: number, r = 0.08) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
